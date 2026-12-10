@@ -4,6 +4,8 @@
 
 HamioGate 是面向 Android 的 **SMAPI 启动器**，用于在手机上启动《星露谷物语》并管理 SMAPI 模组、Nexus 下载、联机房间和游戏内虚拟按键。
 
+> 本项目基于 [NRTnarathip](https://github.com/NRTnarathip) 的 **SMAPI Launcher 1.1.7 源代码**修改，不是从 APK 反编译。上游原仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)。
+
 > 需要正版《星露谷物语》（Google Play）。不支持修改版或盗版 APK。
 
 ## 最新版本
@@ -58,9 +60,21 @@ AssemblyStore/       # 程序集存储子工程
 SharedLibs/          # Harmony/MonoMod 与游戏依赖
 ```
 
+## 来源与致谢
+
+HamioGate 的工程骨架来自 **NRTnarathip 的 SMAPI Launcher 1.1.7 源代码**（上游 tag `1.1.7`），在此基础上继续开发，不是从 APK 反编译出来的重建包。
+
+- 上游仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)
+- 上游 1.1.7：<https://github.com/NRTnarathip/SMAPI-Android-Launcher/releases/tag/1.1.7>
+- 感谢 [@NRTnarathip](https://github.com/NRTnarathip) 及上游贡献者
+
+HamioGate 相对上游的主要改动：横屏双栏首页、白透液态玻璃主题、Nexus 详情与下载中心、EasyTier 联机页、SMAPI 版本管理、可编辑虚拟按键与手柄模式等。
+
+上游与本项目均采用 GPL-3.0。
+
 ## 说明
 
-本工程基于 1.1.0 可编译源码快照持续迭代，当前版本号为 `1.2.0`。源码中的 `ApplicationVersion` 使用构建时的 Unix 时间戳生成，`ApplicationDisplayVersion` 固定为 `1.2.0`。
+当前版本号为 `1.2.0`。源码中的 `ApplicationVersion` 使用构建时的 Unix 时间戳生成，`ApplicationDisplayVersion` 固定为 `1.2.0`。
 
 ## License
 
