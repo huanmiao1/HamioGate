@@ -4,7 +4,7 @@
 
 HamioGate 是面向 Android 的 **SMAPI 启动器**，用于在手机上启动《星露谷物语》并管理 SMAPI 模组、Nexus 下载、联机房间和游戏内虚拟按键。
 
-> 本项目基于 [NRTnarathip](https://github.com/NRTnarathip) 的 **SMAPI Launcher 1.1.7 源代码**修改，不是从 APK 反编译。上游原仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)。
+> 本项目基于 [NRTnarathip](https://github.com/NRTnarathip) 的 **SMAPI Launcher 1.1.7 源代码**修改，不是从 APK 反编译，也不是 NRT 官方发布。上游原仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)。
 
 > 需要正版《星露谷物语》（Google Play）。不支持修改版或盗版 APK。
 
