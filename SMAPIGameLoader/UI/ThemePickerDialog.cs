@@ -19,35 +19,31 @@ namespace SMAPIGameLoader.UI;
 internal static class ThemePickerDialog
 {
     public const int BackgroundImageRequestCode = 0x5448;
-    public const int WallpaperCropRequestCode = 0x5449;
     static Action<Uri> pendingBackgroundImport;
-    static Action pendingWallpaperCropped;
+    static long lastPickBackgroundMs;
 
     public static bool HandleActivityResult(int requestCode, Result resultCode, Intent data)
     {
-        if (requestCode == WallpaperCropRequestCode)
-        {
-            var afterCrop = pendingWallpaperCropped;
-            pendingWallpaperCropped = null;
-            if (resultCode == Result.Ok)
-            {
-                try { afterCrop?.Invoke(); } catch { }
-            }
-            return true;
-        }
-
         if (requestCode != BackgroundImageRequestCode)
             return false;
 
-        var callback = pendingBackgroundImport;
-        pendingBackgroundImport = null;
-        if (resultCode == Result.Ok && data?.Data != null && callback != null)
-            callback(data.Data);
+        try
+        {
+            var callback = pendingBackgroundImport;
+            pendingBackgroundImport = null;
+            if (resultCode == Result.Ok && data?.Data != null && callback != null)
+                callback(data.Data);
+        }
+        catch (Exception ex)
+        {
+            Android.Util.Log.Error("HamioGateCrop", "HandleThemeResult: " + ex);
+        }
         return true;
     }
 
     public static void Show(Activity activity)
     {
+        try { AppCrashLogger.EnsureInstalled(activity); } catch { }
         var backgroundId = ThemeManager.BackgroundId;
         var accentId = ThemeManager.AccentId;
         var language = LanguageManager.Current;
@@ -374,54 +370,71 @@ internal static class ThemePickerDialog
 
         void PickBackground()
         {
-            pendingWallpaperCropped = null;
+            long nowMs = Java.Lang.JavaSystem.CurrentTimeMillis();
+            if (nowMs - lastPickBackgroundMs < 700) return;
+            lastPickBackgroundMs = nowMs;
+
+            AppCrashLogger.EnsureInstalled(activity);
+
+            void ApplyImportedUi()
+            {
+                try
+                {
+                    ThemeManager.Apply(ThemeManager.BackgroundId, ThemeManager.AccentId);
+                    Render();
+                    ToastNotifyTool.Notify(LanguageManager.T("背景图片已导入"));
+                }
+                catch (Exception ex)
+                {
+                    AppCrashLogger.LogCaught(activity, "AfterBackgroundAppliedUi", ex);
+                }
+            }
+
+            void ImportDirectlyWithGuard(Uri uri)
+            {
+                try
+                {
+                    if (ThemeManager.ImportCustomBackground(activity, uri))
+                        ApplyImportedUi();
+                    else
+                        ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
+                }
+                catch (Exception ex)
+                {
+                    AppCrashLogger.LogCaught(activity, "DirectImportBackground", ex);
+                    ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
+                }
+            }
+
             pendingBackgroundImport = uri =>
             {
                 pendingBackgroundImport = null;
-                void ApplyImportedUi()
-                {
-                    try
-                    {
-                        ThemeManager.Apply(ThemeManager.BackgroundId, ThemeManager.AccentId);
-                        Render();
-                        ToastNotifyTool.Notify(LanguageManager.T("背景图片已导入"));
-                    }
-                    catch { }
-                }
-
-                // 先进入裁剪页，让用户选需要的部分做壁纸；裁剪页异常不可用时回退直接导入
+                bool cropShown = false;
                 try
                 {
-                    pendingWallpaperCropped = ApplyImportedUi;
-                    Launcher.WallpaperCropActivity.StartForResult(activity, uri, WallpaperCropRequestCode);
+                    cropShown = WallpaperCropDialog.Show(activity, uri, ApplyImportedUi,
+                        () => ImportDirectlyWithGuard(uri));
                 }
-                catch
+                catch (Exception ex)
                 {
-                    pendingWallpaperCropped = null;
-                    try
-                    {
-                        if (ThemeManager.ImportCustomBackground(activity, uri))
-                            ApplyImportedUi();
-                        else
-                            ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
-                    }
-                    catch
-                    {
-                        ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
-                    }
+                    AppCrashLogger.LogCaught(activity, "OpenCropDialog", ex);
+                    cropShown = false;
                 }
+                if (!cropShown)
+                    ImportDirectlyWithGuard(uri);
             };
 
-            var intent = new Intent(Intent.ActionOpenDocument);
-            intent.SetType("image/*");
-            intent.AddFlags(ActivityFlags.GrantReadUriPermission);
             try
             {
+                var intent = new Intent(Intent.ActionOpenDocument);
+                intent.SetType("image/*");
+                intent.AddFlags(ActivityFlags.GrantReadUriPermission);
                 activity.StartActivityForResult(intent, BackgroundImageRequestCode);
             }
-            catch
+            catch (Exception ex)
             {
                 pendingBackgroundImport = null;
+                AppCrashLogger.LogCaught(activity, "LaunchImagePicker", ex);
                 ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
             }
         }
@@ -514,7 +527,7 @@ internal static class ThemePickerDialog
         dialog.Window.SetBackgroundDrawable(new ColorDrawable(Color.Transparent));
         dialog.Window.SetDimAmount(0.32f);
         dialog.Window.SetGravity(GravityFlags.Center);
-        dialog.DismissEvent += (s, e) => { pendingBackgroundImport = null; pendingWallpaperCropped = null; };
+        dialog.DismissEvent += (s, e) => { pendingBackgroundImport = null; };
 
         void RenderLanguages()
         {

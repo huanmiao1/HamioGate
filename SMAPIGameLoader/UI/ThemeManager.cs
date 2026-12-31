@@ -525,7 +525,7 @@ internal static class ThemeManager
             LoadCustomBackground(target, true);
             LiquidBackdrop.Invalidate();
             if (context is Activity activity)
-                activity.Window?.DecorView?.Invalidate();
+                activity.RunOnUiThread(() => { try { activity.Window?.DecorView?.Invalidate(); } catch { } });
             return CustomBackgroundBitmap != null;
         }
         catch
@@ -540,9 +540,30 @@ internal static class ThemeManager
         }
     }
 
+    public static bool SaveCroppedPngBytes(Context context, byte[] pngBytes)
+    {
+        try
+        {
+            if (context == null || pngBytes == null || pngBytes.Length == 0) return false;
+            string dir = Path.Combine(context.FilesDir.AbsolutePath, "theme");
+            Directory.CreateDirectory(dir);
+            string target = Path.Combine(dir, "custom_background.png");
+            File.WriteAllBytes(target, pngBytes);
+            var prefs = context.GetSharedPreferences(PrefFile, FileCreationMode.Private);
+            prefs.Edit().PutString(PrefImage, target).Apply();
+            LoadCustomBackground(target, true);
+            return CustomBackgroundBitmap != null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("save cropped png bytes failed: " + ex);
+            return false;
+        }
+    }
+
     public static void RemoveCustomBackground(Context context)
     {
-        CustomBackgroundBitmap?.Recycle();
+        // 不主动 Recycle 共享静态位图（缩略图/背景绘制仍可能持有引用），交由 GC 安全回收
         CustomBackgroundBitmap = null;
         var path = CustomBackgroundPath;
         CustomBackgroundPath = null;
@@ -562,7 +583,7 @@ internal static class ThemeManager
         if (!force && string.Equals(path, CustomBackgroundPath) && CustomBackgroundBitmap != null)
             return;
 
-        CustomBackgroundBitmap?.Recycle();
+        // 不主动 Recycle 共享静态位图（缩略图/背景绘制仍可能持有引用），交由 GC 安全回收
         CustomBackgroundBitmap = null;
         CustomBackgroundPath = null;
         if (string.IsNullOrEmpty(path) || !File.Exists(path))

@@ -229,7 +229,7 @@ internal class LauncherPage : LinearLayout
         tlp.LeftMargin = UiKit.Dp(activity, landscape ? 9 : 12);
         row.AddView(titles, tlp);
 
-        string ver = "1.3.1-beta.1";
+        string ver = "1.3.1-beta.2";
         try
         {
             var info = activity.PackageManager.GetPackageInfo(activity.PackageName, 0);
