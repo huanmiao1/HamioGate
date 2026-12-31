@@ -49,14 +49,21 @@ internal static class ModIssueWatcher
         var logPath = Path.Combine(FileTool.ExternalFilesDir, "ErrorLogs", LogFileName);
         try
         {
-            // 先清掉上一次的日志，避免旧日志里的错误被误报。
+            // 不要直接删掉上一份日志：改名成 SMAPI-previous.txt 保留上一次崩溃现场，
+            // 否则重启后上次闪退日志直接消失，SMAPI 自己也来不及轮转。
             FileTool.MakeSureDirectory(Path.GetDirectoryName(logPath));
             if (File.Exists(logPath))
-                File.Delete(logPath);
+            {
+                var prevPath = Path.Combine(FileTool.ExternalFilesDir, "ErrorLogs",
+                    "SMAPI-previous.txt");
+                if (File.Exists(prevPath))
+                    File.Delete(prevPath);
+                File.Move(logPath, prevPath);
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("ModIssueWatcher reset log failed: " + ex);
+            Console.WriteLine("ModIssueWatcher rotate log failed: " + ex);
         }
 
         cancellation = new CancellationTokenSource();
@@ -85,6 +92,8 @@ internal static class ModIssueWatcher
             var lastLength = -1L;
             var lastWrite = DateTime.MinValue;
             var lastSaveScan = DateTime.MinValue;
+            var lastSaveLength = 0L;
+            var saveWatchStart = DateTime.UtcNow;
 
             while (!token.IsCancellationRequested &&
                    activity != null && !activity.IsDestroyed && !activity.IsFinishing)
@@ -97,7 +106,9 @@ internal static class ModIssueWatcher
                         var length = info.Length;
                         var write = info.LastWriteTimeUtc;
 
-                        if (length != lastLength || write != lastWrite)
+                        // 加载完成后不再整份重读日志：后面只按增量扫保存错误，
+                        // 否则地图加载期间每隔 0.7 秒读一次 700KB+ 的日志，主线程跟着掉帧。
+                        if (!loadReady && (length != lastLength || write != lastWrite))
                         {
                             lastLength = length;
                             lastWrite = write;
@@ -107,10 +118,12 @@ internal static class ModIssueWatcher
                             {
                                 if (IsLoadReady(log))
                                 {
-                                    // 等 SMAPI 把加载结果完整 flush 到文件后再解析。
-                                    await Task.Delay(600, token);
+                                    // 等 SMAPI 批量日志缓冲（最长 1s 落盘一次）把加载结果完整 flush 到文件后再解析。
+                                    await Task.Delay(1300, token);
                                     log = ReadShared(logPath);
                                     loadReady = true;
+                                    saveWatchStart = DateTime.UtcNow;
+                                    lastSaveLength = new FileInfo(logPath).Length;
 
                                     var issues = ParseSkippedMods(log);
                                     if (issues.Count > 0 && !loadDialogShown &&
@@ -124,18 +137,28 @@ internal static class ModIssueWatcher
                         }
                     }
 
-                    // 保存错误可能在进入游戏很久以后才出现，不能只在日志变化时检查；
-                    // 固定间隔复查，弹窗被关闭后也能补上。
-                    if (loadReady && DateTime.UtcNow - lastSaveScan >= TimeSpan.FromSeconds(2))
+                    // 加载完成后只在进入存档初期低频增量检查保存错误，减少后台唤醒与文件 I/O。
+                    if (loadReady && DateTime.UtcNow - saveWatchStart <= TimeSpan.FromMinutes(4) &&
+                        DateTime.UtcNow - lastSaveScan >= TimeSpan.FromSeconds(8))
                     {
                         lastSaveScan = DateTime.UtcNow;
-                        var logForSave = ReadShared(logPath);
-                        var issues = ParseSaveIssues(logForSave);
-                        if (issues.Count > 0 && !saveDialogShown &&
-                            ShowIssues(activity, "模组保存异常",
-                                "游戏保存时，以下模组没有正常保存：", issues))
+                        var nowLength = File.Exists(logPath) ? new FileInfo(logPath).Length : 0L;
+                        if (nowLength < lastSaveLength)
+                            lastSaveLength = 0;
+
+                        if (nowLength > lastSaveLength)
                         {
-                            saveDialogShown = true;
+                            // 只读新增部分，往前进 2KB 防止读断半行。
+                            var logForSave = ReadSharedFrom(logPath,
+                                Math.Max(0L, lastSaveLength - 2048));
+                            lastSaveLength = nowLength;
+                            var issues = ParseSaveIssues(logForSave);
+                            if (issues.Count > 0 && !saveDialogShown &&
+                                ShowIssues(activity, "模组保存异常",
+                                    "游戏保存时，以下模组没有正常保存：", issues))
+                            {
+                                saveDialogShown = true;
+                            }
                         }
                     }
 
@@ -178,6 +201,17 @@ internal static class ModIssueWatcher
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream, Encoding.UTF8, true);
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>从指定偏移读起，只拿日志新增的部分。</summary>
+    static string ReadSharedFrom(string path, long offset)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        if (offset > 0 && offset < stream.Length)
+            stream.Seek(offset, SeekOrigin.Begin);
         using var reader = new StreamReader(stream, Encoding.UTF8, true);
         return reader.ReadToEnd();
     }
@@ -382,9 +416,12 @@ internal static class ModIssueWatcher
     {
         try
         {
-            await LogParser.CopySMAPILogToClipboardAsync();
-            ToastNotifyTool.Notify(LanguageManager.T("SMAPI 日志已复制，正在打开豆包..."));
-            activity.RunOnUiThread(() => OpenDoubao(activity));
+            bool copied = await LogParser.PrepareForDoubaoAsync(activity);
+            if (copied)
+            {
+                ToastNotifyTool.Notify(LanguageManager.T("SMAPI 完整日志已复制，正在打开豆包..."));
+                activity.RunOnUiThread(() => OpenDoubao(activity));
+            }
         }
         catch (Exception ex)
         {

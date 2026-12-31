@@ -370,7 +370,6 @@ internal static class LanguageManager
         ["未找到可用的 SMAPI"] = new("No SMAPI available", "利用可能な SMAPI がありません", "ไม่พบ SMAPI ที่ใช้ได้", "사용 가능한 SMAPI가 없습니다", "找不到可用的 SMAPI", "找不到可用的 SMAPI"),
         ["切换 SMAPI 包失败"] = new("Failed to switch SMAPI package", "SMAPI パッケージの切り替えに失敗しました", "สลับแพ็ก SMAPI ไม่สำเร็จ", "SMAPI 패키지 전환 실패", "切換 SMAPI 套件失敗", "切換 SMAPI 套件失敗"),
         ["当前未安装 SMAPI"] = new("SMAPI is not installed", "SMAPI がインストールされていません", "ยังไม่ได้ติดตั้ง SMAPI", "SMAPI가 설치되어 있지 않습니다", "目前未安裝 SMAPI", "目前未安裝 SMAPI"),
-        ["从手机导入 SMAPI 包"] = new("Import SMAPI package from phone", "スマホから SMAPI パッケージをインポート", "นำเข้าแพ็ก SMAPI จากมือถือ", "휴대폰에서 SMAPI 패키지 가져오기", "從手機匯入 SMAPI 套件", "從手機匯入 SMAPI 套件"),
         ["选择手机存储中的 SMAPI Android .zip"] = new("Choose a SMAPI Android .zip from phone storage", "スマホの SMAPI Android .zip を選択", "เลือก SMAPI Android .zip จากที่เก็บในมือถือ", "휴대폰 저장소의 SMAPI Android .zip 선택", "選擇手機儲存中的 SMAPI Android .zip", "選擇手機儲存中的 SMAPI Android .zip"),
         ["切换 SMAPI 包"] = new("Switch SMAPI package", "SMAPI パッケージを切り替え", "สลับแพ็ก SMAPI", "SMAPI 패키지 전환", "切換 SMAPI 套件", "切換 SMAPI 套件"),
         ["内置包 SMAPI {0}"] = new("Built-in SMAPI {0}", "内蔵 SMAPI {0}", "SMAPI ในตัว {0}", "내장 SMAPI {0}", "內建套件 SMAPI {0}", "內建套件 SMAPI {0}"),
@@ -1071,7 +1070,6 @@ internal static class LanguageManager
         ["未找到可用的 SMAPI"] = "No se encontró una versión de SMAPI disponible",
         ["切换 SMAPI 包失败"] = "No se pudo cambiar el paquete SMAPI",
         ["当前未安装 SMAPI"] = "SMAPI no está instalado",
-        ["从手机导入 SMAPI 包"] = "Importar paquete SMAPI desde el teléfono",
         ["选择手机存储中的 SMAPI Android .zip"] = "Elige un SMAPI Android .zip del almacenamiento",
         ["切换 SMAPI 包"] = "Cambiar paquete SMAPI",
         ["内置包 SMAPI {0}"] = "Paquete integrado SMAPI {0}",
@@ -3618,8 +3616,184 @@ internal static class LanguageManager
         return HamioLanguage.SimplifiedChinese;
     }
 
+    static bool miuEntriesAdded;
+    static void EnsureMiuEntries()
+    {
+        if (miuEntriesAdded) return;
+        miuEntriesAdded = true;
+        void Add(string key, string en, string ja, string th, string ko, string hk, string tw, string es)
+        {
+            if (!Entries.ContainsKey(key))
+                Entries[key] = new LocalizedEntry(en, ja, th, ko, hk, tw);
+            if (!SpanishEntries.ContainsKey(key))
+                SpanishEntries[key] = es;
+        }
+        Add("快捷功能", "Quick Actions", "クイック操作", "ทางลัด", "빠른 기능", "快捷功能", "快捷功能", "Accesos rápidos");
+        Add("进入游戏", "Play Game", "ゲームを始める", "เข้าเล่นเกม", "게임 시작", "進入遊戲", "進入遊戲", "Entrar al juego");
+        Add("好友房间", "Multiplayer", "マルチプレイ", "ห้องเล่นด้วยกัน", "멀티플레이", "好友房間", "好友房間", "Salas de amigos");
+        Add("Nexus 直达", "Nexus Mods", "Nexus Mods", "Nexus Mods", "Nexus Mods", "Nexus 直達", "Nexus 直達", "Nexus directo");
+        Add("整合包分享", "Modpacks", "パック共有", "รวมม็อด", "통합팩 공유", "整合包分享", "整合包分享", "Modpacks");
+        Add("任务队列", "Downloads", "キュー", "คิวดาวน์โหลด", "다운로드 대기", "下載佇列", "下載佇列", "Cola de descargas");
+        Add("独立版本", "Versions", "バージョン", "เวอร์ชัน", "버전", "獨立版本", "獨立版本", "Versiones");
+        Add("全量日志", "Full Logs", "フルログ", "บันทึกทั้งหมด", "전체 로그", "完整日誌", "完整日誌", "Logs completos");
+        Add("主题与语言", "Theme & Language", "テーマと言語", "ธีมและภาษา", "테마 및 언어", "主題與語言", "主題與語言", "Tema e idioma");
+        Add("语言、背景与强调色", "Language, background & accent", "言語・背景・アクセント色", "ภาษา พื้นหลัง และสีหลัก", "언어, 배경 및 강조색", "語言、背景與強調色", "語言、背景與強調色", "Idioma, fondo y acento");
+        Add("整合包管理", "Modpacks", "パック管理", "จัดการแพ็ก", "통합팩 관리", "整合包管理", "整合包管理", "Gestionar modpacks");
+        Add("导入与导出整合包", "Import & export modpacks", "パックの入出力", "นำเข้า/ส่งออกแพ็ก", "통합팩 가져오기/내보내기", "匯入與匯出整合包", "匯入與匯出整合包", "Importar y exportar");
+        Add("关于", "About", "情報", "เกี่ยวกับ", "정보", "關於", "關於", "Acerca de");
+        Add("关于软件", "About", "アプリについて", "เกี่ยวกับแอป", "앱 정보", "關於軟體", "關於軟體", "Acerca de");
+        Add("简洁的启动器", "Clean launcher", "シンプルなランチャー", "ตัวเปิดเกมที่เรียบง่าย", "깔끔한 런처", "簡潔的啟動器", "簡潔的啟動器", "Launcher limpio");
+        Add("星露谷物语", "Stardew Valley", "スターデューバレー", "Stardew Valley", "스타듀 밸리", "星露谷物語", "星露谷物語", "Stardew Valley");
+        Add("NRT 4.5.2.6 官方内核已锁定", "NRT 4.5.2.6 core locked", "公式カーネル NRT 4.5.2.6 固定", "ล็อกคอร์ NRT 4.5.2.6", "공식 커널 NRT 4.5.2.6 고정", "NRT 4.5.2.6 官方內核已鎖定", "NRT 4.5.2.6 官方內核已鎖定", "Núcleo NRT 4.5.2.6 fijado");
+        Add("SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6", "SMAPI 4.5.2.6");
+        Add("当前版本：{0}", "Current: {0}", "現在：{0}", "ปัจจุบัน: {0}", "현재: {0}", "當前版本：{0}", "目前版本：{0}", "Actual: {0}");
+        Add("正在进入星露谷物语…", "Launching Stardew Valley…", "起動しています…", "กำลังเปิด Stardew Valley…", "스타듀 밸리 실행 중…", "正在進入星露谷物語…", "正在進入星露谷物語…", "Iniciando Stardew Valley…");
+        Add("壁纸柔光保护", "Wallpaper soft veil", "壁紙ソフトベール", "ม่านขาวนุ่มนวล", "배경화면 소프트 베일", "壁紙柔光保護", "壁紙柔光保護", "Velo suave del fondo");
+        Add("开启叠柔白纱让壁纸更护眼；关闭壁纸更清透（不影响卡片质感）", "Veil softens wallpaper; off makes it clearer", "白いベールで壁紙を柔らかく表示", "เปิดม่านขาวให้สบายตา ปิดเพื่อเห็นภาพชัด", "켜면 부드럽게, 끄면 선명하게 표시", "開啟疊柔白紗讓壁紙更護眼；關閉壁紙更清透（不影響卡片質感）", "開啟疊柔白紗讓壁紙更護眼；關閉壁紙更清透（不影響卡片質感）", "Suaviza el fondo; desactiva para verlo nítido");
+        Add("给卡片和输入框加细边框，默认开启", "1px borders on cards & inputs (default on)", "カードと入力欄の枠線（初期ON）", "เส้นขอบการ์ดและช่องกรอก (เปิดเริ่มต้น)", "카드 및 입력창 테두리 (기본 켜짐)", "給卡片和輸入框加細邊框，預設開啟", "給卡片和輸入框加細邊框，預設開啟", "Bordes finos en tarjetas (activado)");
+        Add("SMAPI NRT 4.5.2.6 已锁定", "SMAPI NRT 4.5.2.6 locked", "SMAPI NRT 4.5.2.6 固定済み", "ล็อก SMAPI NRT 4.5.2.6", "SMAPI NRT 4.5.2.6 고정됨", "SMAPI NRT 4.5.2.6 已鎖定", "SMAPI NRT 4.5.2.6 已鎖定", "SMAPI NRT 4.5.2.6 fijado");
+        Add("模组与存档默认跟随", "Mods & saves use this version", "既定バージョン", "ใช้เวอร์ชันเริ่มต้น", "기본 버전으로 실행", "模組與存檔預設跟隨", "模組與存檔預設跟隨", "Versión por defecto");
+        Add("已锁定", "Locked", "固定済み", "ล็อกแล้ว", "고정됨", "已鎖定", "已鎖定", "Fijado");
+        Add("壁纸与强调色", "Wallpaper & accent", "壁紙とアクセント色", "ภาพพื้นหลังและสี", "배경화면 및 강조색", "壁紙與強調色", "壁紙與強調色", "Fondo y color");
+        Add("导入与导出", "Import / Export", "入出力", "นำเข้า/ส่งออก", "가져오기/내보내기", "匯入與匯出", "匯入與匯出", "Importar/Exportar");
+        Add("快速开始", "Quick start", "クイックスタート", "เริ่มเร็ว", "빠른 시작", "快速開始", "快速開始", "Inicio rápido");
+        Add("强调色、背景与界面语言", "Accent, background & language", "アクセント色・背景・言語", "สีเน้น พื้นหลัง และภาษา", "강조색·배경·언어", "強調色、背景與介面語言", "強調色、背景與介面語言", "Color de énfasis, fondo e idioma");
+        Add("版本与整合包", "Versions & modpacks", "バージョンとパック", "เวอร์ชันและปกม็อด", "버전 및 모드팩", "版本與整合包", "版本與整合包", "Versiones y packs");
+        Add("主菜单", "Home", "メニュー", "เมนูหลัก", "메인 메뉴", "主選單", "主選單", "Inicio");
+        Add("设置", "Settings", "設定", "การตั้งค่า", "설정", "設定", "設定", "Ajustes");
+        Add("最近游玩", "Recently played", "最近プレイ", "เล่นล่าสุด", "최근 플레이", "最近遊玩", "最近遊玩", "Recién jugado");
+        Add("版本与内核", "Version & core", "バージョンとカーネル", "เวอร์ชันและคอร์", "버전 및 커널", "版本與內核", "版本與內核", "Versión y núcleo");
+        Add("全部版本与整合包", "All versions & modpacks", "すべてのバージョンとパック", "ทุกเวอร์ชันและปกม็อด", "모든 버전 및 통합팩", "全部版本與整合包", "全部版本與整合包", "Todas las versiones y packs");
+        Add("日志诊断", "Log diagnostics", "ログ診断", "วินิจฉัยล็อก", "로그 진단", "日誌診斷", "日誌診斷", "Diagnóstico de registro");
+        Add("启动中…", "Starting…", "起動中…", "กำลังเริ่ม…", "시작 중…", "啟動中…", "啟動中…", "Iniciando…");
+        Add("准备就绪", "Ready", "準備完了", "พร้อมแล้ว", "준비 완료", "準備就緒", "準備就緒", "Listo");
+        Add("就绪", "Ready", "準備完了", "พร้อม", "준비됨", "就緒", "就緒", "Listo");
+        Add("切换版本", "Switch version", "バージョン切替", "สลับเวอร์ชัน", "버전 전환", "切換版本", "切換版本", "Cambiar versión");
+        Add("官方内核已锁定", "Official core locked", "公式カーネル固定", "ล็อกคอร์ทางการ", "공식 커널 고정", "官方內核已鎖定", "官方內核已鎖定", "Núcleo oficial fijado");
+        Add("卡片描边", "Card borders", "カードの枠線", "เส้นขอบการ์ด", "카드 테두리", "卡片描邊", "卡片描邊", "Bordes de tarjetas");
+        Add("快捷功能", "Quick Actions", "クイック操作", "ทางลัด", "빠른 기능", "快捷功能", "快捷功能", "Accesos rápidos");
+        Add("STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT", "STARDEW VALLEY · SMAPI NRT");
+        Add("进入星露谷物语", "Launch Stardew Valley", "Stardew Valley を起動", "เข้าเล่น Stardew Valley", "스타듀 밸리 시작", "進入星露谷物語", "進入星露谷物語", "Abrir Stardew Valley");
+
+        // 版本管理、日志诊断与关于弹窗多语言补全（8 语）
+        Add("GitHub 作者 NRTnarathip 开源的 NRT SMAPI-Android-1.1.7，二次开发完成", "Secondary development based on NRT SMAPI-Android-1.1.7, open-sourced on GitHub by NRTnarathip", "GitHub 作者 NRTnarathip が公開した NRT SMAPI-Android-1.1.7 をベースに二次開発", "พัฒนาต่อยอดจาก NRT SMAPI-Android-1.1.7 ที่เปิดซอร์สบน GitHub โดย NRTnarathip", "GitHub 제작자 NRTnarathip이 오픈소스로 공개한 NRT SMAPI-Android-1.1.7을 기반으로 2차 개발", "基於 GitHub 作者 NRTnarathip 開源的 NRT SMAPI-Android-1.1.7，二次開發完成", "基於 GitHub 作者 NRTnarathip 開源的 NRT SMAPI-Android-1.1.7，二次開發完成", "Desarrollo secundario basado en NRT SMAPI-Android-1.1.7, de código abierto en GitHub por NRTnarathip");
+        Add("每个版本独立保存模组与存档；SMAPI 统一锁定 NRT 4.5.2.6 内核，切换版本不会改变内核。", "Each version keeps its own mods and saves; SMAPI uses the locked NRT 4.5.2.6 core and switching versions never changes the core.", "各バージョンは Mod とセーブデータを個別に保存します。SMAPI は NRT 4.5.2.6 カーネルに固定され、切り替えても変更されません。", "แต่ละเวอร์ชันเก็บม็อดและเซฟแยกกัน โดย SMAPI ล็อกคอร์ NRT 4.5.2.6 เดียวกัน การสลับเวอร์ชันไม่เปลี่ยนคอร์", "각 버전은 모드와 저장 파일을 따로 보관하며, SMAPI는 NRT 4.5.2.6 코어로 고정되어 버전을 바꿔도 코어가 변하지 않습니다.", "每個版本獨立保存模組與存檔；SMAPI 統一鎖定 NRT 4.5.2.6 內核，切換版本不會改變內核。", "每個版本獨立保存模組與存檔；SMAPI 統一鎖定 NRT 4.5.2.6 核心，切換版本不會改變核心。", "Cada versión guarda sus mods y partidas por separado; SMAPI usa el núcleo NRT 4.5.2.6 fijo y cambiar de versión no lo modifica.");
+        Add("整合包", "Modpacks", "統合パック", "ม็อดแพ็ก", "모드팩", "整合包", "整合包", "Packs");
+        Add("整合包导入后会成为独立的版本目录，不会改动 NRT 4.5.2.6 内核；导出的整合包也始终使用锁定的内核版本。", "Imported modpacks become separate version folders without changing the NRT 4.5.2.6 core; exported modpacks always use the locked core version.", "統合パックの読み込みは独立フォルダとして作成され、NRT 4.5.2.6 カーネルは変更されません。エクスポートも常に固定カーネルバージョンを使用します。", "การนำเข้าม็อดแพ็กจะสร้างโฟลเดอร์เวอร์ชันอิสระ โดยไม่เปลี่ยนคอร์ NRT 4.5.2.6 และการส่งออกก็ใช้คอร์เวอร์ชันที่ล็อกไว้เสมอ", "모드팩을 가져오면 NRT 4.5.2.6 코어를 변경하지 않고 독립 버전 폴더가 되며, 내보낼 때도 고정된 코어 버전을 사용합니다.", "整合包匯入後會成為獨立的版本目錄，不會改動 NRT 4.5.2.6 內核；匯出的整合包也始終使用鎖定的內核版本。", "整合包匯入後會成為獨立的版本目錄，不會改動 NRT 4.5.2.6 核心；匯出的整合包也始終使用鎖定的核心版本。", "Los packs importados crean carpetas de versión independientes sin alterar el núcleo NRT 4.5.2.6; los exportados siempre usan la versión del núcleo fija.");
+        Add("＋ 新建版本", "＋ New Version", "＋ 新規バージョン", "＋ สร้างเวอร์ชัน", "＋ 새 버전", "＋ 新建版本", "＋ 新增版本", "＋ Nueva versión");
+        Add("当前使用", "In Use", "使用中", "กำลังใช้งาน", "사용 중", "當前使用", "目前使用", "En uso");
+        Add("切换", "Switch", "切替", "สลับ", "전환", "切換", "切換", "Cambiar");
+        Add("版本名称", "Version name", "バージョン名", "ชื่อเวอร์ชัน", "버전 이름", "版本名稱", "版本名稱", "Nombre de versión");
+        Add("新建独立版本", "New Independent Version", "独立バージョンを作成", "สร้างเวอร์ชันอิสระ", "독립 버전 만들기", "新建獨立版本", "新建獨立版本", "Nueva versión independiente");
+        Add("输入版本名称（如：美化包 / 联机档）", "Enter version name (e.g. Visuals / Co-op)", "バージョン名を入力（例：美化パック / マルチ用）", "ใส่ชื่อเวอร์ชัน (เช่น แพ็กสวย / เซฟเล่นด้วยกัน)", "버전 이름 입력 (예: 비주얼 팩 / 멀티 세이브)", "輸入版本名稱（如：美化包 / 聯機檔）", "輸入版本名稱（如：美化包 / 連線檔）", "Introduce el nombre (ej.: Texturas / Cooperativo)");
+        Add("新建版本", "New Version", "新しいバージョン", "เวอร์ชันใหม่", "새 버전", "新建版本", "新增版本", "Nueva versión");
+        Add("确定删除版本「{0}」及其独立模组与存档吗？此操作不可恢复。", "Delete version 「{0}」 and its separate mods and saves? This cannot be undone.", "バージョン「{0}」とその独立した Mod・セーブを削除しますか？この操作は取り消せません。", "ลบเวอร์ชัน 「{0}」 พร้อมม็อดและเซฟเฉพาะของมันใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้", "버전 「{0}」과(와) 해당 모드 및 저장 파일을 삭제할까요? 이 작업은 되돌릴 수 없습니다.", "確定刪除版本「{0}」及其獨立模組與存檔嗎？此操作不可恢復。", "確定刪除版本「{0}」及其獨立模組與存檔嗎？此操作無法復原。", "¿Eliminar la versión 「{0}」 junto con sus mods y partidas independientes? Esta acción no se puede deshacer.");
+        Add("默认版本", "Default Version", "デフォルトバージョン", "เวอร์ชันค่าเริ่มต้น", "기본 버전", "預設版本", "預設版本", "Versión predeterminada");
+        Add("未命名版本", "Unnamed Version", "名前なしバージョン", "เวอร์ชันไม่มีชื่อ", "이름 없는 버전", "未命名版本", "未命名版本", "Versión sin nombre");
+        Add("正在统计…", "Counting…", "集計中…", "กำลังนับ…", "집계 중…", "正在統計…", "正在統計…", "Contando…");
+        Add("模组 {0} 个 · 存档 {1} 个 · SMAPI 4.5.2.6", "{0} mods · {1} saves · SMAPI 4.5.2.6", "Mod {0} 個 · セーブ {1} 個 · SMAPI 4.5.2.6", "ม็อด {0} รายการ · เซฟ {1} รายการ · SMAPI 4.5.2.6", "모드 {0}개 · 저장 {1}개 · SMAPI 4.5.2.6", "模組 {0} 個 · 存檔 {1} 個 · SMAPI 4.5.2.6", "模組 {0} 個 · 存檔 {1} 個 · SMAPI 4.5.2.6", "{0} mods · {1} partidas · SMAPI 4.5.2.6");
+        Add("已创建版本「{0}」", "Created version 「{0}」", "バージョン「{0}」を作成しました", "สร้างเวอร์ชัน 「{0}」 แล้ว", "버전 「{0}」을(를) 만들었습니다", "已建立版本「{0}」", "已建立版本「{0}」", "Versión 「{0}」 creada");
+        Add("创建版本失败", "Failed to create version", "バージョンの作成に失敗しました", "สร้างเวอร์ชันไม่สำเร็จ", "버전 생성 실패", "建立版本失敗", "建立版本失敗", "No se pudo crear la versión");
+        Add("切换中…", "Switching…", "切替中…", "กำลังสลับ…", "전환 중…", "切換中…", "切換中…", "Cambiando…");
+        Add("打开整合包导入失败", "Failed to open modpack import", "統合パック読み込みを開けませんでした", "เปิดการนำเข้าม็อดแพ็กไม่สำเร็จ", "모드팩 가져오기를 열지 못했습니다", "開啟整合包匯入失敗", "開啟整合包匯入失敗", "No se pudo abrir la importación de packs");
+        Add("打开整合包导出失败", "Failed to open modpack export", "統合パック出力を開けませんでした", "เปิดการส่งออกม็อดแพ็กไม่สำเร็จ", "모드팩 내보내기를 열지 못했습니다", "開啟整合包匯出失敗", "開啟整合包匯出失敗", "No se pudo abrir la exportación de packs");
+        Add("选择日志查看", "Choose a log to view", "表示するログを選択", "เลือกบันทึกที่จะดู", "볼 로그 선택", "選擇日誌查看", "選擇日誌查看", "Elige un registro para ver");
+        Add("诊断与分享", "Diagnostics & Sharing", "診断と共有", "การวินิจฉัยและแชร์", "진단 및 공유", "診斷與分享", "診斷與分享", "Diagnóstico y compartir");
+        Add("SMAPI 当前日志", "Current SMAPI Log", "現在の SMAPI ログ", "บันทึก SMAPI ปัจจุบัน", "현재 SMAPI 로그", "SMAPI 當前日誌", "SMAPI 目前日誌", "Registro actual de SMAPI");
+        Add("SMAPI 上一次日志", "Previous SMAPI Log", "前回の SMAPI ログ", "บันทึก SMAPI ครั้งก่อน", "이전 SMAPI 로그", "SMAPI 上一次日誌", "SMAPI 上一次日誌", "Registro anterior de SMAPI");
+        Add("启动器运行日志", "Launcher Log", "ランチャーの動作ログ", "บันทึกการทำงานของตัวเรียกใช้", "런처 실행 로그", "啟動器運行日誌", "啟動器運行日誌", "Registro del lanzador");
+        Add("本次游戏运行的完整日志", "Full log of this game session", "今回のゲーム実行の完全なログ", "บันทึกฉบับเต็มของการเข้าเล่นครั้งนี้", "이번 게임 실행의 전체 로그", "本次遊戲運行的完整日誌", "本次遊戲運行的完整日誌", "Registro completo de esta partida");
+        Add("上一次运行的完整 SMAPI 日志", "Full SMAPI log from the previous session", "前回実行時の完全な SMAPI ログ", "บันทึก SMAPI ฉบับเต็มจากการเข้าเล่นครั้งก่อน", "이전 실행의 전체 SMAPI 로그", "上一次運行的完整 SMAPI 日誌", "上一次運行的完整 SMAPI 日誌", "Registro completo de SMAPI de la sesión anterior");
+        Add("HamioGate 启动、下载与安装日志", "HamioGate launch, download & install log", "HamioGate の起動・ダウンロード・インストールログ", "บันทึกการเปิด HamioGate การดาวน์โหลดและการติดตั้ง", "HamioGate 실행, 다운로드 및 설치 로그", "HamioGate 啟動、下載與安裝日誌", "HamioGate 啟動、下載與安裝日誌", "Registro de inicio, descarga e instalación de HamioGate");
+        Add("SMAPI 已锁定 4.5.2.6。复制、导出与诊断包始终使用完整日志原文，不截断。", "SMAPI is locked to 4.5.2.6. Copy, export and diagnostic ZIP always use the full original log without truncation.", "SMAPI は 4.5.2.6 に固定されています。コピー・エクスポート・診断 ZIP は常に全文を省略せず使用します。", "SMAPI ล็อกที่ 4.5.2.6 การคัดลอก การส่งออก และไฟล์ ZIP วินิจฉัยใช้บันทึกต้นฉบับฉบับเต็มเสมอ ไม่ตัดทอน", "SMAPI는 4.5.2.6으로 고정되어 있습니다. 복사, 내보내기 및 진단 ZIP은 항상 원본 전체 로그를 사용하며 잘리지 않습니다.", "SMAPI 已鎖定 4.5.2.6。複製、匯出與診斷包始終使用完整日誌原文，不截斷。", "SMAPI 已鎖定 4.5.2.6。複製、匯出與診斷包始終使用完整日誌原文，不截斷。", "SMAPI está fijado en 4.5.2.6. Copiar, exportar y el ZIP de diagnóstico usan siempre el registro completo sin recortar.");
+        Add("导出完整诊断包 ZIP", "Export Full Diagnostic ZIP", "完全な診断 ZIP をエクスポート", "ส่งออก ZIP วินิจฉัยแบบเต็ม", "전체 진단 ZIP 내보내기", "匯出完整診斷包 ZIP", "匯出完整診斷包 ZIP", "Exportar ZIP de diagnóstico completo");
+        Add("正在打包…", "Packaging…", "パッケージ中…", "กำลังแพ็ก…", "압축 중…", "正在打包…", "正在封裝…", "Empaquetando…");
+        Add("上传 smapi.io", "Upload to smapi.io", "smapi.io にアップロード", "อัปโหลดไปยัง smapi.io", "smapi.io에 업로드", "上傳到 smapi.io", "上傳到 smapi.io", "Subir a smapi.io");
+        Add("未生成", "Not generated", "未生成", "ยังไม่สร้าง", "생성되지 않음", "未生成", "未產生", "No generado");
+        Add("暂无文件（进游戏后生成）", "No file yet (created after launching game)", "ファイルなし（ゲーム起動後に生成）", "ยังไม่มีไฟล์ (สร้างหลังเข้าเกม)", "파일 없음 (게임 실행 후 생성됨)", "暫無檔案（進遊戲後生成）", "暫無檔案（進遊戲後產生）", "Sin archivo aún (se crea al iniciar el juego)");
+        Add("复制失败", "Copy failed", "コピーに失敗しました", "คัดลอกไม่สำเร็จ", "복사 실패", "複製失敗", "複製失敗", "Error al copiar");
+        Add("全量日志不截断 · 预览与导出分离", "Full logs untruncated · Preview & export kept separate", "全文ログは省略なし・プレビューと出力は分離", "บันทึกเต็มไม่ตัดทอน · แยกการแสดงตัวอย่างกับการส่งออก", "전체 로그 무절단 · 미리보기와 내보내기 분리", "全量日誌不截斷 · 預覽與匯出分離", "全量日誌不截斷 · 預覽與匯出分離", "Registros completos sin recortar · Vista previa y exportación separadas");
+        Add("正在展开日志查看器…", "Opening log viewer…", "ログビューアーを開いています…", "กำลังเปิดตัวดูบันทึก…", "로그 뷰어 여는 중…", "正在開啟日誌檢視器…", "正在開啟日誌檢視器…", "Abriendo visor de registros…");
+        Add("正在读取预览…", "Loading preview…", "プレビューを読み込み中…", "กำลังโหลดตัวอย่าง…", "미리보기 불러오는 중…", "正在讀取預覽…", "正在載入預覽…", "Cargando vista previa…");
+        Add("末尾 180KB", "Last 180KB", "末尾 180KB", "180KB ท้ายสุด", "마지막 180KB", "末尾 180KB", "末尾 180KB", "Últimos 180KB");
+        Add("全量预览（完整载入）", "Full Preview (Load All)", "全文プレビュー（すべて読み込み）", "ดูตัวอย่างทั้งหมด (โหลดครบ)", "전체 미리보기 (전부 불러오기)", "全量預覽（完整載入）", "完整預覽（完整載入）", "Vista previa completa (cargar todo)");
+        Add("复制全量日志", "Copy Full Log", "全文ログをコピー", "คัดลอกบันทึกทั้งหมด", "전체 로그 복사", "複製全量日誌", "複製完整日誌", "Copiar registro completo");
+        Add("导出完整 txt", "Export Full .txt", "完全な txt を出力", "ส่งออกไฟล์ txt เต็ม", "전체 txt 내보내기", "匯出完整 txt", "匯出完整 txt", "Exportar .txt completo");
+        Add("日志尚未生成", "Log not generated yet", "ログはまだ生成されていません", "ยังไม่มีบันทึก", "로그가 아직 생성되지 않았습니다", "日誌尚未生成", "日誌尚未產生", "El registro aún no se ha generado");
+        Add("（日志文件尚未生成，启动游戏后会产生日志）", "(Log file not generated yet; it will appear after launching the game)", "（ログファイルは未生成です。ゲーム起動後に作成されます）", "(ยังไม่มีไฟล์บันทึก จะเกิดขึ้นหลังเปิดเกม)", "(로그 파일이 아직 없습니다. 게임을 시작하면 생성됩니다)", "（日誌檔案尚未生成，啟動遊戲後會產生日誌）", "（日誌檔案尚未產生，啟動遊戲後會產生日誌）", "(El archivo de registro aún no existe; se creará al iniciar el juego)");
+        Add("（日志文件尚未生成）", "(Log file not generated yet)", "（ログファイルはまだありません）", "(ยังไม่มีไฟล์บันทึก)", "(로그 파일이 아직 없습니다)", "（日誌檔案尚未生成）", "（日誌檔案尚未產生）", "(El archivo de registro aún no existe)");
+        Add("文件不存在", "File not found", "ファイルが見つかりません", "ไม่พบไฟล์", "파일을 찾을 수 없음", "檔案不存在", "檔案不存在", "Archivo no encontrado");
+        Add("读取失败：{0}", "Read failed: {0}", "読み込み失敗：{0}", "อ่านไม่สำเร็จ: {0}", "읽기 실패: {0}", "讀取失敗：{0}", "讀取失敗：{0}", "Error de lectura: {0}");
+        Add("读取失败", "Read failed", "読み込み失敗", "อ่านไม่สำเร็จ", "읽기 실패", "讀取失敗", "讀取失敗", "Error de lectura");
+        Add("正在后台读取完整日志…", "Reading full log in background…", "バックグラウンドで全文ログを読み込み中…", "กำลังอ่านบันทึกทั้งหมดในพื้นหลัง…", "백그라운드에서 전체 로그 읽는 중…", "正在背景讀取完整日誌…", "正在背景讀取完整日誌…", "Leyendo registro completo en segundo plano…");
+        Add("（日志尚未生成）", "(Log not generated yet)", "（ログはまだありません）", "(ยังไม่มีบันทึก)", "(로그가 아직 없습니다)", "（日誌尚未生成）", "（日誌尚未產生）", "(Registro aún no generado)");
+        Add("已切回末尾 180KB 快速预览", "Switched back to last 180KB quick preview", "末尾 180KB の高速プレビューに戻しました", "กลับไปดูตัวอย่างเร็ว 180KB ท้ายสุดแล้ว", "마지막 180KB 빠른 미리보기로 전환됨", "已切回末尾 180KB 快速預覽", "已切回末尾 180KB 快速預覽", "Vuelta a la vista rápida de los últimos 180KB");
+        Add("默认显示末尾 180KB 预览（大小 {0}）· 点「全量预览」载入全文", "Showing last 180KB preview ({0}) · Tap 「Full Preview」 to load everything", "末尾 180KB のプレビューを表示中（サイズ {0}）・「全文プレビュー」で全文読み込み", "แสดงตัวอย่าง 180KB ท้ายสุด (ขนาด {0}) · แตะ 「ดูตัวอย่างทั้งหมด」 เพื่อโหลดครบ", "마지막 180KB 미리보기 표시 중 ({0}) · 「전체 미리보기」를 눌러 전체 로드", "預設顯示末尾 180KB 預覽（大小 {0}）· 點「全量預覽」載入全文", "預設顯示末尾 180KB 預覽（大小 {0}）· 點「完整預覽」載入全文", "Mostrando vista previa de 180KB ({0}) · Pulsa 「Vista previa completa」 para cargar todo");
+        Add("超大日志预览保护：中间部分仅在预览中省略，「复制全量」「导出完整 txt」始终提供一字不差的完整日志", "Huge log preview protection: middle omitted in preview only; Copy All / Export Full .txt always provide the exact full log", "巨大ログのプレビュー保護：プレビューでは中央のみ省略されます。「全文コピー」「txt出力」は常に一字一句そのままの全文を提供します。", "โหมดป้องกันบันทึกขนาดใหญ่: ตัวอย่างละส่วนกลางเท่านั้น การคัดลอกทั้งหมดและส่งออก txt ยังคงให้บันทึกฉบับเต็มไม่มีการตัดแปะ", "대용량 로그 미리보기 보호: 미리보기에서만 중간 부분이 생략되며, 전체 복사 및 txt 내보내기는 항상 원본 전체를 그대로 제공합니다.", "超大日誌預覽保護：中間部分僅在預覽中省略，「複製全量」「匯出完整 txt」始終提供一字不差的完整日誌", "超大日誌預覽保護：中間部分僅在預覽中省略，「複製全量」「匯出完整 txt」始終提供一字不差的完整日誌", "Protección de vista previa para registros enormes: solo se omite el centro en la vista previa; copiar todo o exportar .txt ofrece siempre el texto íntegro.");
+        Add("完整日志 {0} 超过 12MB 预览安全线，当前显示首尾各 3MB；复制/导出仍为 100% 完整文件", "Full log ({0}) exceeds the 12MB preview limit; showing first and last 3MB. Copy/Export still use 100% of the file", "全文ログ {0} は 12MB のプレビュー上限を超えています。先頭と末尾各 3MB を表示中（コピー・出力は 100% 全文を使用）。", "บันทึกฉบับเต็ม {0} เกินลิมิตตัวอย่าง 12MB กำลังแสดง 3MB แรกและ 3MB สุดท้าย (คัดลอก/ส่งออกยังใช้ไฟล์เต็ม 100%)", "전체 로그 {0}가 12MB 미리보기 한도를 초과해 앞뒤 각 3MB를 표시 중입니다. 복사/내보내기는 여전히 100% 전체 파일을 사용합니다.", "完整日誌 {0} 超過 12MB 預覽安全線，當前顯示首尾各 3MB；複製/匯出仍為 100% 完整檔案", "完整日誌 {0} 超過 12MB 預覽安全線，目前顯示首尾各 3MB；複製/匯出仍為 100% 完整檔案", "El registro completo ({0}) supera el límite de 12MB de vista previa; se muestran los 3MB iniciales y finales. Copiar/exportar usa el 100% del archivo.");
+        Add("已完整载入全文：{0} · {1} 字符", "Full text loaded: {0} · {1} characters", "全文読み込み完了：{0} · {1} 文字", "โหลดข้อความเต็มแล้ว: {0} · {1} ตัวอักษร", "전체 텍스트 로드 완료: {0} · 문자 {1}개", "已完整載入全文：{0} · {1} 字元", "已完整載入全文：{0} · {1} 字元", "Texto completo cargado: {0} · {1} caracteres");
+        Add("正在准备全量日志…", "Preparing full log…", "全文ログを準備中…", "กำลังเตรียมบันทึกทั้งหมด…", "전체 로그 준비 중…", "正在準備全量日誌…", "正在準備完整日誌…", "Preparando registro completo…");
+        Add("日志文件尚未生成", "Log file not generated yet", "ログファイルはまだ生成されていません", "ยังไม่ได้สร้างไฟล์บันทึก", "로그 파일이 아직 생성되지 않았습니다", "日誌檔案尚未生成", "日誌檔案尚未產生", "El archivo de registro aún no se ha generado");
+        Add("日志已复制到剪贴板（未截断）", "Full log copied to clipboard (untruncated)", "全文ログをクリップボードにコピーしました（省略なし）", "คัดลอกบันทึกฉบับเต็มไปยังคลิปบอร์ดแล้ว (ไม่ตัดทอน)", "전체 로그를 클립보드에 복사했습니다 (무절단)", "日誌已複製到剪貼簿（未截斷）", "日誌已複製到剪貼簿（未截斷）", "Registro completo copiado al portapapeles (sin recortar)");
+        Add("已复制完整日志到剪贴板（若超大已自动导出完整 txt）", "Full log copied to clipboard (if huge, automatically exported as full .txt instead)", "全文ログをクリップボードにコピーしました（巨大な場合は自動で txt 出力）", "คัดลอกบันทึกฉบับเต็มแล้ว (หากใหญ่มากจะส่งออกเป็นไฟล์ txt ให้อัตโนมัติ)", "전체 로그를 클립보드에 복사했습니다 (대용량인 경우 자동으로 전체 txt로 내보냄)", "已複製完整日誌到剪貼簿（若超大已自動匯出完整 txt）", "已複製完整日誌到剪貼簿（若超大已自動匯出完整 txt）", "Registro copiado al portapapeles (si es enorme, se exportó automáticamente a un .txt completo)");
+        Add("已导出完整日志文件", "Full log file exported", "全文ログファイルをエクスポートしました", "ส่งออกไฟล์บันทึกฉบับเต็มแล้ว", "전체 로그 파일을 내보냈습니다", "已匯出完整日誌檔案", "已匯出完整日誌檔案", "Archivo de registro completo exportado");
+        Add("日志超过 30MB，已无损导出完整 txt：{0}", "Log exceeds 30MB; exported full .txt losslessly to: {0}", "ログが 30MB を超えたため、完全な txt を無損失で出力しました：{0}", "บันทึกเกิน 30MB จึงส่งออกไฟล์ txt เต็มแบบไม่สูญเสียข้อมูลไปที่: {0}", "로그가 30MB를 초과해 전체 txt를 무손실로 내보냈습니다: {0}", "日誌超過 30MB，已無損匯出完整 txt：{0}", "日誌超過 30MB，已無損匯出完整 txt：{0}", "El registro supera 30MB; se exportó un .txt completo sin pérdida a: {0}");
+        Add("超大日志已完整导出到：{0}", "Huge log fully exported to: {0}", "巨大ログを完全に出力しました：{0}", "ส่งออกบันทึกขนาดใหญ่แบบเต็มไปที่: {0}", "대용량 로그를 전부 내보냈습니다: {0}", "超大日誌已完整匯出到：{0}", "超大日誌已完整匯出到：{0}", "Registro enorme exportado por completo a: {0}");
+        Add("复制日志失败", "Failed to copy log", "ログのコピーに失敗しました", "คัดลอกบันทึกไม่สำเร็จ", "로그 복사 실패", "複製日誌失敗", "複製日誌失敗", "No se pudo copiar el registro");
+        Add("完整日志已导出", "Full Log Exported", "全文ログをエクスポートしました", "ส่งออกบันทึกฉบับเต็มแล้ว", "전체 로그를 내보냈습니다", "完整日誌已匯出", "完整日誌已匯出", "Registro completo exportado");
+        Add("已无损保存全部日志（未截断）到：", "All logs saved losslessly (untruncated) to:", "全ログを無損失（省略なし）で保存しました：", "บันทึกทั้งหมดถูกบันทึกแบบไม่สูญเสียข้อมูล (ไม่ตัดทอน) ไปที่:", "모든 로그를 무손실(무절단)으로 저장했습니다:", "已無損保存全部日誌（未截斷）到：", "已無損保存全部日誌（未截斷）到：", "Todos los registros se guardaron sin pérdida (sin recortar) en:");
+        Add("导出日志失败", "Failed to export log", "ログの出力に失敗しました", "ส่งออกบันทึกไม่สำเร็จ", "로그 내보내기 실패", "匯出日誌失敗", "匯出日誌失敗", "No se pudo exportar el registro");
+    
+        // 检查更新（关于软件）、下载安装与开屏公告多语言补全（8 语）
+        Add("更新地址由服务器控制台统一配置", "Update URL is configured centrally by the server console", "更新URLはサーバーコンソールで一括設定されます", "ที่อยู่อัปเดตกำหนดโดยคอนโซลเซิร์ฟเวอร์โดยตรง", "업데이트 주소는 서버 콘솔에서 통합 관리됩니다", "更新地址由伺服器控制台統一配置", "更新網址由伺服器控制台統一配置", "La URL de actualización se configura desde la consola");
+        Add("控制台未设置 Releases 地址", "Releases URL is not set in console", "コンソールで Releases の URL が未設定です", "คอนโซลยังไม่ได้ตั้งค่าที่อยู่ Releases", "콘솔에 Releases 주소가 설정되지 않았습니다", "控制台未設定 Releases 位址", "控制台未設定 Releases 網址", "La consola no tiene configurada la URL de Releases");
+        Add("正在从控制台获取更新源…", "Fetching update source from console…", "コンソールから更新元を取得中…", "กำลังดึงแหล่งอัปเดตจากคอนโซล…", "콘솔에서 업데이트 소스 가져오는 중…", "正在從控制台獲取更新源…", "正在從控制台獲取更新源…", "Obteniendo origen de actualización de la consola…");
+        Add("联网自动同步控制台地址，也可手动输入其它仓库", "Syncs console URL when online; or enter another repo", "オンラインでコンソールのURLを同期。他のリポジトリも入力可", "ซิงก์ที่อยู่จากคอนโซลเมื่อออนไลน์ หรือกรอกรีโปอื่น", "온라인 시 콘솔 주소 동기화, 다른 저장소 입력 가능", "連網自動同步控制台位址，也可手動輸入其它倉庫", "連網自動同步控制台網址，也可手動輸入其它倉庫", "Sincroniza la URL de consola en línea; o introduce otro repo");
+        Add("获取公告", "Fetch Announcement", "お知らせを取得", "ดึงประกาศ", "공지 가져오기", "獲取公告", "獲取公告", "Obtener aviso");
+        Add("未配置 Releases 地址，可在控制台或此处填写", "No Releases URL configured; set it in console or here", "Releases の URL が未設定です（コンソールかここで入力）", "ยังไม่ได้ตั้งค่าที่อยู่ Releases (ตั้งในคอนโซลหรือที่นี่)", "Releases 주소가 설정되지 않았습니다(콘솔 또는 여기서 입력)", "未配置 Releases 地址，可在控制台或此處填寫", "未配置 Releases 網址，可在控制台或此處填寫", "No hay URL de Releases; configúrala en consola o aquí");
+        Add("服务器未返回 JSON（可能被防护页拦截）", "Server did not return JSON (may be blocked by security page)", "サーバーが JSON を返しませんでした（保護ページの可能性）", "เซิร์ฟเวอร์ไม่ส่งคืน JSON (อาจถูกบล็อกโดยหน้าป้องกัน)", "서버가 JSON을 반환하지 않았습니다(보안 페이지 차단 가능)", "伺服器未返回 JSON（可能被防護頁攔截）", "伺服器未返回 JSON（可能被防護頁攔截）", "El servidor no devolvió JSON (posible bloqueo de seguridad)");
+        Add("配置获取失败", "Failed to load config", "設定の取得に失敗しました", "โหลดการตั้งค่าไม่สำเร็จ", "설정을 불러오지 못했습니다", "配置獲取失敗", "配置獲取失敗", "Error al cargar la configuración");
+        Add("获取公告失败", "Failed to fetch announcement", "お知らせの取得に失敗しました", "ดึงประกาศไม่สำเร็จ", "공지를 가져오지 못했습니다", "獲取公告失敗", "獲取公告失敗", "Error al obtener el aviso");
+        Add("当前没有已发布的公告", "No announcement is currently published", "現在公開中のお知らせはありません", "ขณะนี้ไม่มีประกาศที่เผยแพร่", "현재 게시된 공지가 없습니다", "目前沒有已發佈的公告", "目前沒有已發佈的公告", "No hay ningún aviso publicado actualmente");
+        Add("软件更新", "Software Update", "ソフトウェア更新", "อัปเดตซอฟต์แวร์", "소프트웨어 업데이트", "軟體更新", "軟體更新", "Actualización de software");
+        Add("Releases 总地址", "Releases URL", "Releases の URL", "ที่อยู่ Releases", "Releases 주소", "Releases 總位址", "Releases 總網址", "URL de Releases");
+        Add("输入 https://github.com/用户名/仓库/releases", "Enter https://github.com/user/repo/releases", "https://github.com/ユーザー名/リポジトリ/releases を入力", "กรอก https://github.com/ชื่อผู้ใช้/รีโป/releases", "https://github.com/사용자명/저장소/releases 입력", "輸入 https://github.com/使用者名稱/倉庫/releases", "輸入 https://github.com/使用者名稱/倉庫/releases", "Introduce https://github.com/usuario/repo/releases");
+        Add("检查更新", "Check for Updates", "更新を確認", "ตรวจสอบอัปเดต", "업데이트 확인", "檢查更新", "檢查更新", "Buscar actualizaciones");
+        Add("请先填写 Releases 总地址", "Please enter the Releases URL first", "先に Releases の URL を入力してください", "กรุณากรอกที่อยู่ Releases ก่อน", "먼저 Releases 주소를 입력하세요", "請先填寫 Releases 總位址", "請先填寫 Releases 總網址", "Introduce primero la URL de Releases");
+        Add("无法识别的 Releases 地址，应类似 https://github.com/用户名/仓库/releases", "Unrecognized Releases URL. It should look like https://github.com/user/repo/releases", "Releases の URL を認識できません（例：https://github.com/ユーザー名/リポジトリ/releases）", "ไม่รู้จักที่อยู่ Releases ควรมีรูปแบบเช่น https://github.com/ชื่อผู้ใช้/รีโป/releases", "Releases 주소를 인식할 수 없습니다. https://github.com/사용자명/저장소/releases 형식이어야 합니다", "無法識別的 Releases 地址，應類似 https://github.com/使用者名稱/倉庫/releases", "無法識別的 Releases 網址，應類似 https://github.com/使用者名稱/倉庫/releases", "URL de Releases no reconocida; debe ser como https://github.com/usuario/repo/releases");
+        Add("正在检测最新正式版与测试版…", "Checking latest stable and pre-release…", "最新の正式版とテスト版を確認中…", "กำลังตรวจสอบเวอร์ชันเสถียรและทดสอบล่าสุด…", "최신 정식 버전과 테스트 버전 확인 중…", "正在偵測最新正式版與測試版…", "正在偵測最新正式版與測試版…", "Buscando la última versión estable y de prueba…");
+        Add("检查更新失败：{0}", "Update check failed: {0}", "更新確認に失敗しました：{0}", "ตรวจสอบอัปเดตไม่สำเร็จ: {0}", "업데이트 확인 실패: {0}", "檢查更新失敗：{0}", "檢查更新失敗：{0}", "Error al buscar actualizaciones: {0}");
+        Add("最新正式版", "Latest stable", "最新の正式版", "เสถียรล่าสุด", "최신 정식 버전", "最新正式版", "最新正式版", "Última estable");
+        Add("最新测试版", "Latest beta", "最新のテスト版", "ทดสอบล่าสุด", "최신 테스트 버전", "最新測試版", "最新測試版", "Última beta");
+        Add("未找到正式版", "No stable release found", "正式版が見つかりません", "ไม่พบเวอร์ชันเสถียร", "정식 버전을 찾을 수 없습니다", "未找到正式版", "未找到正式版", "No se encontró versión estable");
+        Add("未找到测试版", "No pre-release found", "テスト版が見つかりません", "ไม่พบเวอร์ชันทดสอบ", "테스트 버전을 찾을 수 없습니다", "未找到測試版", "未找到測試版", "No se encontró versión de prueba");
+        Add("已是最新版本", "You're on the latest version", "最新バージョンです", "เป็นเวอร์ชันล่าสุดแล้ว", "최신 버전입니다", "已是最新版本", "已是最新版本", "Ya tienes la última versión");
+        Add("下载并安装", "Download & Install", "ダウンロードしてインストール", "ดาวน์โหลดและติดตั้ง", "다운로드 및 설치", "下載並安裝", "下載並安裝", "Descargar e instalar");
+        Add("该版本未上传 APK 安装包", "This release has no APK asset uploaded", "このバージョンには APK が添付されていません", "เวอร์ชันนี้ไม่ได้อัปโหลดไฟล์ APK", "이 버전에는 APK가 업로드되지 않았습니다", "此版本未上傳 APK 安裝包", "此版本未上傳 APK 安裝包", "Esta versión no tiene un APK adjunto");
+        Add("检测完成", "Check complete", "確認完了", "ตรวจสอบเสร็จสิ้น", "확인 완료", "偵測完成", "偵測完成", "Comprobación completada");
+        Add("正在下载 {0}", "Downloading {0}", "{0} をダウンロード中", "กำลังดาวน์โหลด {0}", "{0} 다운로드 중", "正在下載 {0}", "正在下載 {0}", "Descargando {0}");
+        Add("多线程加速下载 · 下载完成后自动校验并安装", "Multi-thread download · verify & install automatically", "マルチスレッド高速ダウンロード・完了後に自動検証とインストール", "ดาวน์โหลดหลายเธรด · ตรวจสอบและติดตั้งอัตโนมัติหลังเสร็จ", "멀티스레드 다운로드 · 완료 후 자동 검증 및 설치", "多執行緒加速下載 · 下載完成後自動校驗並安裝", "多執行緒加速下載 · 下載完成後自動校驗並安裝", "Descarga multihilo · verificación e instalación automáticas");
+        Add("正在连接下载地址…", "Connecting to download server…", "ダウンロード先に接続中…", "กำลังเชื่อมต่อเซิร์ฟเวอร์ดาวน์โหลด…", "다운로드 서버에 연결 중…", "正在連線下載網址…", "正在連線下載網址…", "Conectando al servidor de descarga…");
+        Add("已下载 {0} / {1} · {2}%", "Downloaded {0} / {1} · {2}%", "ダウンロード済み {0} / {1} · {2}%", "ดาวน์โหลดแล้ว {0} / {1} · {2}%", "다운로드됨 {0} / {1} · {2}%", "已下載 {0} / {1} · {2}%", "已下載 {0} / {1} · {2}%", "Descargado {0} / {1} · {2}%");
+        Add("正在启动多线程下载…", "Starting multi-thread download…", "マルチスレッドダウンロードを開始中…", "กำลังเริ่มดาวน์โหลดหลายเธรด…", "멀티스레드 다운로드 시작 중…", "正在啟動多執行緒下載…", "正在啟動多執行緒下載…", "Iniciando descarga multihilo…");
+        Add("正在校验安装包…", "Verifying package…", "パッケージを検証中…", "กำลังตรวจสอบแพ็กเกจ…", "패키지 검증 중…", "正在校驗安裝包…", "正在校驗安裝包…", "Verificando el paquete…");
+        Add("安装包校验失败，请重新下载", "Package verification failed. Please download again.", "パッケージの検証に失敗しました。再ダウンロードしてください。", "ตรวจสอบแพ็กเกจไม่ผ่าน กรุณาดาวน์โหลดใหม่", "패키지 검증에 실패했습니다. 다시 다운로드하세요.", "安裝包校驗失敗，請重新下載", "安裝包校驗失敗，請重新下載", "La verificación del paquete falló. Vuelve a descargarlo.");
+        Add("无法获取安装包大小", "Unable to get package size", "パッケージサイズを取得できません", "ไม่สามารถรับขนาดแพ็กเกจได้", "패키지 크기를 가져올 수 없습니다", "無法取得安裝包大小", "無法取得安裝包大小", "No se pudo obtener el tamaño del paquete");
+        Add("已取消下载", "Download canceled", "ダウンロードをキャンセルしました", "ยกเลิกการดาวน์โหลดแล้ว", "다운로드를 취소했습니다", "已取消下載", "已取消下載", "Descarga cancelada");
+        Add("下载失败", "Download failed", "ダウンロード失敗", "ดาวน์โหลดไม่สำเร็จ", "다운로드 실패", "下載失敗", "下載失敗", "Error de descarga");
+        Add("请先允许 HamioGate 安装未知应用，返回后会自动继续安装", "Allow HamioGate to install unknown apps first; installation continues automatically when you return", "先に HamioGate の「不明なアプリのインストール」を許可してください。戻ると自動で続行します", "กรุณาอนุญาตให้ HamioGate ติดตั้งแอปที่ไม่รู้จักก่อน กลับมาแล้วจะติดตั้งต่ออัตโนมัติ", "먼저 HamioGate의 '출처를 알 수 없는 앱 설치'를 허용하세요. 돌아오면 자동으로 계속 설치합니다", "請先允許 HamioGate 安裝未知應用，返回後會自動繼續安裝", "請先允許 HamioGate 安裝未知應用，返回後會自動繼續安裝", "Permite primero que HamioGate instale apps desconocidas; al volver, la instalación continúa sola");
+        Add("无法启动安装", "Unable to launch installer", "インストーラーを起動できません", "ไม่สามารถเปิดตัวติดตั้งได้", "설치 프로그램을 열 수 없습니다", "無法啟動安裝", "無法啟動安裝", "No se pudo iniciar la instalación");
+        Add("我知道了", "Got it", "わかりました", "เข้าใจแล้ว", "확인", "我知道了", "我知道了", "Entendido");
+        Add("不再提示", "Don't show again", "今後表示しない", "ไม่ต้องแสดงอีก", "다시 표시 안 함", "不再提示", "不再提示", "No mostrar de nuevo");
+        Add("官方公告", "Announcement", "お知らせ", "ประกาศ", "공지", "官方公告", "官方公告", "Aviso");
+        Add("取消", "Cancel", "キャンセル", "ยกเลิก", "취소", "取消", "取消", "Cancelar");
+        Add("确定", "OK", "OK", "ตกลง", "확인", "確定", "確定", "Aceptar");
+        Add("关闭", "Close", "閉じる", "ปิด", "닫기", "關閉", "關閉", "Cerrar");
+}
+
     public static string Translate(string source)
     {
+        EnsureMiuEntries();
         if (string.IsNullOrEmpty(source) || Current == HamioLanguage.SimplifiedChinese)
             return source;
 

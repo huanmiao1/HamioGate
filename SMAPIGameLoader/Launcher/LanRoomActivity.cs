@@ -23,7 +23,9 @@ namespace SMAPIGameLoader.Launcher;
 /// </summary>
 [Activity(Label = "联机", Theme = "@style/AppTheme",
     ScreenOrientation = ScreenOrientation.Unspecified,
-    WindowSoftInputMode = SoftInput.AdjustResize)]
+    WindowSoftInputMode = SoftInput.AdjustResize,
+    ConfigurationChanges = Android.Content.PM.ConfigChanges.Orientation | Android.Content.PM.ConfigChanges.ScreenSize | Android.Content.PM.ConfigChanges.ScreenLayout
+        | Android.Content.PM.ConfigChanges.UiMode | Android.Content.PM.ConfigChanges.SmallestScreenSize | Android.Content.PM.ConfigChanges.Density | Android.Content.PM.ConfigChanges.Keyboard | Android.Content.PM.ConfigChanges.KeyboardHidden)]
 public class LanRoomActivity : AppCompatActivity
 {
     const int RequestVpn = 7201;

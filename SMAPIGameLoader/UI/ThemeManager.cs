@@ -219,6 +219,13 @@ internal static class ThemeManager
     {
         new ThemeAccentOption
         {
+            Id = "clearblue", Name = "晴空蓝",
+            Accent = Color.Rgb(46, 155, 224), AccentDeep = Color.Rgb(28, 122, 186),
+            AccentSoft = Color.Rgb(234, 244, 254),
+            PillStart = Color.Rgb(92, 185, 232), PillEnd = Color.Rgb(46, 155, 224)
+        },
+        new ThemeAccentOption
+        {
             Id = "gold", Name = "暖金",
             Accent = Color.Rgb(210, 166, 78), AccentDeep = Color.Rgb(169, 124, 43),
             AccentSoft = Color.Rgb(250, 243, 225),
@@ -405,7 +412,7 @@ internal static class ThemeManager
 
     public static ThemeAccentOption FindAccent(string id)
         => Accents.Find(x => x.Id == id)
-           ?? Accents.Find(x => x.Id == "spruce")
+           ?? Accents.Find(x => x.Id == "clearblue")
            ?? Accents[0];
 
     public static bool ImportCustomBackground(Context context, Uri uri)
@@ -641,20 +648,21 @@ internal static class ThemeManager
         // 1.1.0 回退版：保留旧版全部主题选项，只把默认材质切到“透明白”。
         // 自定义背景不在这里删除，避免用户升级后丢失导入的图。
         var styleRev = prefs.GetInt("theme.style_rev", 0);
-        if (styleRev < 6)
+        if (styleRev < 7)
         {
-            prefs.Edit().PutInt("theme.style_rev", 6)
-                .PutString(PrefBackground, "clearwhite")
-                .PutString(PrefAccent, "spruce")
-                .Apply();
+            // MiuShell 清爽浅色迁移：首次升级默认切到晴空蓝与细描边，保留用户背景色与自定义壁纸。
+            prefs.Edit().PutInt("theme.style_rev", 7)
+                .PutString(PrefAccent, "clearblue")
+                .PutBoolean(PrefStrokes, true)
+                .Commit();
         }
 
-        ShowStrokes = prefs.GetBoolean(PrefStrokes, false);
+        ShowStrokes = prefs.GetBoolean(PrefStrokes, true);
         LiquidGlassEnabled = prefs.GetBoolean(PrefGlass, true);
         GameDrawerEnabled = prefs.GetBoolean(PrefGameDrawer, true);
 
         Apply(prefs.GetString(PrefBackground, "clearwhite") ?? "clearwhite",
-              prefs.GetString(PrefAccent, "spruce") ?? "spruce");
+              prefs.GetString(PrefAccent, "clearblue") ?? "clearblue");
     }
 
     public static void SaveAndApply(Context context, string backgroundId, string accentId,
@@ -705,5 +713,6 @@ internal static class ThemeManager
 
         // 玻璃面板的采样底图必须跟随主题/背景图一起刷新。
         LiquidBackdrop.Invalidate();
+        UiKit.ApplyFrostPalette();
     }
 }

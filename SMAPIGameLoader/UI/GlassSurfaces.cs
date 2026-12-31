@@ -6,8 +6,7 @@ using System;
 namespace SMAPIGameLoader.UI;
 
 /// <summary>
-/// 模组页、存档页复用的玻璃表面工厂。所有面板采样同一张主题/自定义背景，
-/// 与首页和底部导航使用同一套透明白液态玻璃参数。
+/// MiuShell 奶油白卡片与胶囊壳工厂。保留原接口签名，模组页/存档页全部业务直接复用。
 /// </summary>
 internal static class GlassSurfaces
 {
@@ -17,24 +16,20 @@ internal static class GlassSurfaces
         return new LiquidGlassPanel(context)
         {
             RadiusDp = radiusDp,
-            BevelDp = Math.Min(radiusDp, 20f),
-            RefractDp = Math.Min(radiusDp * 1.35f, 34f),
-            Dispersion = 0.14f,
-            Tint = TintForBackground(tint),
-            Spec = spec,
-            BlurDp = blurDp
+            TransparentShell = false,
+            BevelDp = 0f,
+            RefractDp = 0f,
+            Tint = 0f,
+            Spec = 0f,
+            BlurDp = 0f
         };
     }
 
-    /// <summary>自定义背景信息量更大，白雾要更浓一点，保证文字可读。</summary>
-    static float TintForBackground(float tint)
-        => tint + (ThemeManager.HasCustomBackground ? 0.16f : 0.0f);
-
-    /// <summary>带内容层的玻璃卡片，内容层保留原来的 LinearLayout 用法。</summary>
+    /// <summary>带内容层的奶油白卡片。</summary>
     public static LiquidGlassPanel Card(Context context, float radiusDp,
         int padH, int padV, out LinearLayout content)
     {
-        var panel = Panel(context, radiusDp, 0.11f, 1.08f, 2.2f);
+        var panel = Panel(context, radiusDp);
         content = new LinearLayout(context) { Orientation = Orientation.Vertical };
         content.SetPadding(UiKit.Dp(context, padH), UiKit.Dp(context, padV),
             UiKit.Dp(context, padH), UiKit.Dp(context, padV));
@@ -43,12 +38,17 @@ internal static class GlassSurfaces
         return panel;
     }
 
-    /// <summary>把已有的按钮/胶囊控件包进玻璃壳，控件自身背景清空。</summary>
+    /// <summary>轻量胶囊壳：保留子控件自身 MiuShell 圆角与水波纹，不叠双层背景。</summary>
     public static LiquidGlassPanel Wrap(Context context, View child,
         float radiusDp, float tint = 0.06f, float spec = 1.08f, bool fillWidth = true)
     {
-        var panel = Panel(context, radiusDp, tint, spec, 1.6f);
-        child.Background = null;
+        var panel = new LiquidGlassPanel(context)
+        {
+            RadiusDp = radiusDp,
+            TransparentShell = true
+        };
+        // 透明外壳本身不绘制任何形状，绝不能用外壳圆角去裁剪子控件（否则会把按钮/胶囊四角裁断）
+        panel.ClipToOutline = false;
         var childLp = new FrameLayout.LayoutParams(
             fillWidth ? ViewGroup.LayoutParams.MatchParent : ViewGroup.LayoutParams.WrapContent,
             ViewGroup.LayoutParams.MatchParent);

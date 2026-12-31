@@ -528,7 +528,9 @@ internal sealed class VirtualControlsOverlay
             Focusable = false
         };
         _root.SetClipChildren(false);
-        _root.Elevation = Dp(4);
+        // 游戏时这层是整屏覆盖物，elevation 会让系统给整屏建离屏阴影层；
+        // 播放态保持 0，编辑态再抬高盖住游戏画面。
+        _root.Elevation = 0;
         decor.AddView(_root, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         Reload();
@@ -570,7 +572,7 @@ internal sealed class VirtualControlsOverlay
         _root.RemoveAllViews();
         _root.Clickable = _editMode;
         _root.Focusable = _editMode;
-        _root.Elevation = _editMode ? Dp(90) : Dp(4);
+        _root.Elevation = _editMode ? Dp(90) : 0;
         _root.Background = _editMode
             ? new ColorDrawable(Color.Argb(224, 5, 9, 13))
             : null;

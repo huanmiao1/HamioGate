@@ -1,6 +1,7 @@
-﻿using Android.App;
+using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Android.Text;
 using Android.Util;
@@ -9,6 +10,7 @@ using HarmonyLib;
 using Java.Util;
 using Microsoft.Xna.Framework;
 using SMAPIGameLoader.Game;
+using SMAPIGameLoader.Launcher;
 using SMAPIGameLoader.UI;
 using SMAPIGameLoader.Tool;
 using StardewValley;
@@ -33,10 +35,42 @@ namespace SMAPIGameLoader;
 public class SMAPIActivity : AndroidGameActivity
 {
     public static SMAPIActivity Instance { get; private set; }
+    public bool IsDoingStorageMigration;
+    Action _callback;
+    bool gameLaunchStarted;
+    static bool s_processGameStarted;
 
     Bundle currentBundle;
+    readonly ScreenUnlockCompatibility screenUnlockCompatibility = new ScreenUnlockCompatibility();
+    bool droitongCompatibility;
+    volatile bool loadingInputBlocked;
+    StartupOverlay startupOverlay;
+
     protected override void OnCreate(Bundle bundle)
     {
+        currentBundle = bundle;
+        PerfSettings.Load(this);
+        FpsSettings.Load(this);
+
+        droitongCompatibility = DroitongCompatibility.DetectAndApply(out var droiReason);
+        if (droitongCompatibility)
+            Console.WriteLine("[HamioGate] container compatibility: " + droiReason);
+
+        // 独立游戏线程渲染必须在 base.OnCreate 之前设置：GameView 初始化时读取该字段。
+        // 只在配套内核（含 BindGameThread + 窗口线程修正）上开启，旧内核保持 UI 线程防崩。
+        if (PerfSettings.DedicatedGameThread && SMAPIInstaller.SupportsOffUiThreadRender())
+        {
+            try
+            {
+                RenderOnUIThread = false;
+                Console.WriteLine("[HamioGate] RenderOnUIThread = false (dedicated game thread)");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[HamioGate] RenderOnUIThread set failed: " + ex.Message);
+            }
+        }
+
         base.OnCreate(currentBundle);
         Console.WriteLine("SMAPIActivity.OnCreate()");
 
@@ -44,6 +78,14 @@ public class SMAPIActivity : AndroidGameActivity
         Instance = this;
         currentBundle = bundle;
         ActivityTool.Init(this);
+
+        // 同一进程已启动过一次 SMAPI（例如退出游戏后 Activity 被系统重建）时不能二次加载 SMAPI。
+        if (s_processGameStarted)
+        {
+            Console.WriteLine("[HamioGate] SMAPI already started in this process, restarting process");
+            Android.OS.Process.KillProcess(Android.OS.Process.MyPid());
+            return;
+        }
 
         //ready
         LaunchGame();
@@ -65,6 +107,26 @@ public class SMAPIActivity : AndroidGameActivity
         // 抽屉开着时先收抽屉，别直接把游戏退掉。
         if (InGameDrawer.HandleBack())
             return;
+        if (startupOverlay != null && startupOverlay.IsShowing)
+        {
+            try
+            {
+                var builder = new HamioDialog.Builder(this);
+                builder.SetTitle("游戏仍在加载模组");
+                builder.SetMessage("模组加载尚未完成，要退出本次启动吗？");
+                builder.SetNegativeButton("继续等待", (s, e) => { });
+                builder.SetPositiveButton("退出游戏", (s, e) =>
+                {
+                    startupOverlay?.Hide();
+                    base.OnBackPressed();
+                });
+                builder.Create().Show();
+                return;
+            }
+            catch
+            {
+            }
+        }
         base.OnBackPressed();
     }
 
@@ -76,6 +138,8 @@ public class SMAPIActivity : AndroidGameActivity
             //ready to use all assemblies & references
             var harmony = new Harmony("SMAPIGameLoader");
             harmony.PatchAll();
+            GameRuntimeOptimizer.Install();
+            RenderThreadTool.Apply(harmony);
             Console.WriteLine("harmony.PatchAll()");
 
             //Prepare Assemblies && fix bug
@@ -99,12 +163,17 @@ public class SMAPIActivity : AndroidGameActivity
     }
     void IntegrateStardewMainActivity()
     {
-        Console.WriteLine("try get instance field");
-        var instance_Field = typeof(MainActivity).GetField("instance", BindingFlags.Static | BindingFlags.Public);
-        Console.WriteLine("try set field");
-        instance_Field.SetValue(null, this);
-        Console.WriteLine("done setup MainActivity.instance with: " + instance_Field.GetValue(null));
-        MainActivityPatcher.Apply();
+        // NRT 2.4.0 重写器保留 MainActivity.instance 原字段（类型仍是 MainActivity），
+        // 游戏 IL 里对 MainActivity 的访问已全部改写为 SMAPIActivity.Instance / 成员直调。
+        Console.WriteLine("MainActivity.instance is unused; rewritten game IL calls SMAPIActivity.Instance");
+        try
+        {
+            MainActivityPatcher.Apply();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("MainActivityPatcher skipped: " + ex.Message);
+        }
     }
 
     //override method
@@ -124,6 +193,9 @@ public class SMAPIActivity : AndroidGameActivity
     //Start Instance Game
     void OnCreatePartTwo()
     {
+        if (gameLaunchStarted) return;
+        gameLaunchStarted = true;
+        s_processGameStarted = true;
         Log.It("MainActivity.OnCreatePartTwo");
         SetupDisplaySettings();
         SetPaddingForMenus();
@@ -134,21 +206,129 @@ public class SMAPIActivity : AndroidGameActivity
         // 在 SMAPI 开始写日志前启动监听，日志就绪后再解析被跳过的模组。
         ModIssueWatcher.Start(this);
 
+        if (SMAPIInstaller.HasStartupProgressApi())
+        {
+            startupOverlay = new StartupOverlay(this);
+            startupOverlay.Start();
+        }
+
         var err = StartGameWithSMAPI();
         if (err != null)
         {
+            startupOverlay?.Hide();
             ModIssueWatcher.Stop();
             ToastNotifyTool.Notify(LanguageManager.T("error try run SMAPI: ") + err.ToString());
             ErrorDialogTool.Show(err);
+        }
+        else
+        {
+            // 用户设了锁帧就套到 MonoGame 的游戏循环上；0 表示不干预。
+            FrameLimiter.ApplyWhenReady();
         }
     }
 
     protected override void OnDestroy()
     {
+        GameRuntimeOptimizer.PauseOrientation();
+        startupOverlay?.Hide();
         ModIssueWatcher.Stop();
         VirtualControls.Detach();
         InGameDrawer.Detach();
         base.OnDestroy();
+    }
+
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        Window?.DecorView?.Post(() =>
+            GameRuntimeOptimizer.RefreshOrientationSetting(this));
+    }
+
+    /// <summary>0.4.4 系内核通过反射调用这三个宿主方法；方法不存在时它会在每帧重复 GetMethod。</summary>
+    public void ReportStartupProgress(string message, int severity, bool ready)
+    {
+        startupOverlay?.Report(message, severity, ready);
+    }
+
+    public void SetLoadingInputBlocked(bool blocked)
+    {
+        loadingInputBlocked = blocked;
+    }
+
+    public void ShowDiskFullDialogue()
+    {
+        RunOnUiThread(() =>
+        {
+            try
+            {
+                if (IsFinishing || IsDestroyed) return;
+                new HamioDialog.Builder(this)
+                    .SetTitle("存储空间不足")
+                    .SetMessage("无法保存游戏，请释放手机存储空间后再重试。")
+                    .SetPositiveButton("知道了", (s, e) => { })
+                    .Create().Show();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[HamioGate] ShowDiskFullDialogue failed: " + ex.Message);
+            }
+        });
+    }
+
+    public override Intent RegisterReceiver(BroadcastReceiver receiver, IntentFilter filter)
+    {
+        return base.RegisterReceiver(
+            screenUnlockCompatibility.ForRegistration(receiver, true), filter);
+    }
+
+    public override void UnregisterReceiver(BroadcastReceiver receiver)
+    {
+        try
+        {
+            base.UnregisterReceiver(
+                screenUnlockCompatibility.ForUnregistration(receiver));
+        }
+        catch (Java.Lang.IllegalArgumentException ex) when (
+            ex.Message != null &&
+            ex.Message.Contains("Receiver not registered"))
+        {
+            // ColorOS 的 OplusScrollToTopManager 会重复注销内部 receiver，忽略即可，不闪退游戏。
+            Console.WriteLine("[HamioGate] ignored duplicate unregister: " + receiver?.Class?.Name);
+        }
+    }
+
+    public override void OnTrimMemory(TrimMemory level)
+    {
+        base.OnTrimMemory(level);
+        if (level != TrimMemory.UiHidden)
+            ReleaseImagePreparationCache();
+    }
+
+    public override void OnLowMemory()
+    {
+        base.OnLowMemory();
+        ReleaseImagePreparationCache();
+    }
+
+    static void ReleaseImagePreparationCache()
+    {
+        try
+        {
+            AppDomain.CurrentDomain.SetData("SMAPI.ImagePreparationDisabled", true);
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (!string.Equals(assembly.GetName().Name, "StardewModdingAPI",
+                    StringComparison.Ordinal))
+                    continue;
+                assembly.GetType("StardewModdingAPI.Mobile.MobileImagePreparation")
+                    ?.GetMethod("Trim", BindingFlags.Static | BindingFlags.NonPublic)
+                    ?.Invoke(null, null);
+                break;
+            }
+        }
+        catch
+        {
+        }
     }
 
     Game1 _game1 => Game1.game1;
@@ -156,13 +336,22 @@ public class SMAPIActivity : AndroidGameActivity
     {
         Log.It("MainActivity.OnResume");
         base.OnResume();
-        if (_game1 != null)
-            _game1.OnAppResume();
+        GameRuntimeOptimizer.ResumeOrientation(this);
+        var game = _game1;
+        if (game != null)
+        {
+            // 独立渲染线程下游戏状态属于游戏线程，投递回游戏线程执行避免跨线程竞争。
+            InvokeOnGameThread(() =>
+            {
+                try { game.OnAppResume(); }
+                catch (Exception ex) { Console.WriteLine("[HamioGate] OnAppResume guard: " + ex.Message); }
+            });
+        }
+        FrameLimiter.Apply();
 
         RequestedOrientation = ScreenOrientation.SensorLandscape;
         SetImmersive();
 
-        // 兜底：部分机型 OnContentChanged 在游戏视图替换后才触发，延迟再确认一次。
         Window?.DecorView?.PostDelayed(() =>
         {
             VirtualControls.Ensure(this);
@@ -172,11 +361,23 @@ public class SMAPIActivity : AndroidGameActivity
     protected override void OnPause()
     {
         Log.It("MainActivity.OnPause");
-        if (_game1 != null)
-            _game1.OnAppPause();
-
-        Game1.emergencyBackup();
+        GameRuntimeOptimizer.PauseOrientation();
         base.OnPause();
+
+        var game = _game1;
+        if (game != null)
+        {
+            InvokeOnGameThread(() =>
+            {
+                try { game.OnAppPause(); }
+                catch (Exception ex) { Console.WriteLine("[HamioGate] OnAppPause guard: " + ex.Message); }
+            });
+            InvokeOnGameThread(() =>
+            {
+                try { Game1.emergencyBackup(); }
+                catch (Exception ex) { Console.WriteLine("[HamioGate] emergencyBackup guard: " + ex.Message); }
+            });
+        }
     }
     public override void OnWindowFocusChanged(bool hasFocus)
     {
@@ -340,18 +541,94 @@ public class SMAPIActivity : AndroidGameActivity
             return list.ToArray();
         }
     }
+    public void PromptForPermissionsIfNecessary(Action callback = null)
+    {
+        Log.It("SMAPIActivity.PromptForPermissionsIfNecessary");
+        if (HasPermissions)
+        {
+            callback?.Invoke();
+            return;
+        }
+
+        _callback = callback;
+        RunOnUi(PromptForPermissionsWithReasonFirst);
+    }
+
+    void ContinueAfterPermissions()
+    {
+        if (_callback != null)
+        {
+            var callback = _callback;
+            _callback = null;
+            InvokeOnGameThread(callback);
+        }
+        else
+        {
+            OnCreatePartTwo();
+        }
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        Log.It("SMAPIActivity.OnRequestPermissionsResult requestCode:" + requestCode + " len:" + permissions.Length);
+        if (permissions == null || permissions.Length == 0)
+            return;
+
+        int granted = 0;
+        if (requestCode == 0 && grantResults != null)
+        {
+            foreach (var r in grantResults)
+                if (r == Permission.Granted) granted++;
+        }
+
+        if (granted == permissions.Length)
+        {
+            ContinueAfterPermissions();
+            return;
+        }
+
+        string languageCode = Locale.Default.Language.Substring(0, 2);
+        try
+        {
+            var builder = new HamioDialog.Builder(this);
+            builder.SetCancelable(false);
+            builder.SetMessage(PermissionMessageB(languageCode));
+            builder.SetNegativeButton(GetOKString(languageCode), (s, e) => { });
+            builder.SetPositiveButton("设置", (s, e) => OpenAppSettingsOnPhone());
+            builder.Create().Show();
+        }
+        catch
+        {
+            Finish();
+        }
+    }
+
+    void OpenAppSettingsOnPhone()
+    {
+        try
+        {
+            var intent = new Intent(global::Android.Provider.Settings.ActionApplicationDetailsSettings,
+                Android.Net.Uri.Parse("package:" + PackageName));
+            StartActivity(intent);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("OpenAppSettingsOnPhone failed: " + ex.Message);
+        }
+    }
+
     public void PromptForPermissions()
     {
         Log.It("MainActivity.PromptForPermissions requesting permissions...deniedPermissionsArray:" + deniedPermissionsArray.Length);
         string[] array = deniedPermissionsArray;
         if (array.Length != 0)
         {
-            Log.It("PromptForPermissions permissionsArray:" + array.Length);
-            for (int i = 0; i < array.Length; i++)
-            {
-                Log.It("PromptForPermissions permissionsArray[" + i + "]: " + array[i]);
-            }
             RequestPermissions(array, 0);
+        }
+        else
+        {
+            ContinueAfterPermissions();
         }
     }
 
@@ -363,23 +640,38 @@ public class SMAPIActivity : AndroidGameActivity
         {
             //setup patch game vanilla
             Log.Setup();
+            SmapiPerformanceTuner.Apply();
 
             var smapiFilePath = GetSMAPIFilePath;
             if (File.Exists(smapiFilePath) == false)
             {
                 Console.WriteLine("error StardewModdingAPI.dll file not found");
                 exOut = new Exception($"Error file: {smapiFilePath} not found");
+                return exOut;
             }
 
+            CoreAssemblyBootstrap.Install(GameAssemblyManager.AssembliesDirPath);
             var smapi = Assembly.LoadFrom(smapiFilePath);
 
-            // 接管 SMAPI 加载模组时的黑色日志屏（主题背景 + 旋转加载条 + 左上角报错堆叠）。
+            var modsPath = Intent?.GetStringExtra("mods-path");
+            if (string.IsNullOrWhiteSpace(modsPath))
+                modsPath = ModTool.ModsDir;
+            System.Environment.SetEnvironmentVariable("SMAPI_MODS_PATH", modsPath);
+
+            // 拦截 SMAPI TRACE 日志落盘（SMAPI 安卓分支硬编码 developerMode=true）。
+            Log.InstallSmapiLogFilter(smapi);
+
+            // 修正 NRT 内核 Program.Main 写死 modsPath 的问题，保住版本档案独立 Mods 目录。
+            NrtCoreCompat.Install(smapi, modsPath);
+
+            // NRT 4.5.2.6 自带游戏内 LoadingOverlay；其它内核才用旧 BootLogScreen。
             BootLogScreen.ResetTheme();
-            BootLogScreen.Install(smapi);
+            if (smapi.GetType("StardewModdingAPI.Android.UI.LoadingOverlay") == null)
+                BootLogScreen.Install(smapi);
 
             var programType = smapi.GetType("StardewModdingAPI.Program");
             var mainMethod = programType.GetMethod("Main", BindingFlags.Static | BindingFlags.Public);
-            var args = new object[] { new string[] { } };
+            var args = new object[] { new[] { "--mods-path", modsPath } };
             mainMethod.Invoke(null, args);
         }
         catch (Exception err)
@@ -446,6 +738,66 @@ public class SMAPIActivity : AndroidGameActivity
             Game1.toolbarPaddingX = 20;
         }
     }
+    static bool IsOnUiThread()
+    {
+        var looper = Looper.MyLooper();
+        return looper != null && looper == Looper.MainLooper;
+    }
+
+    void RunOnUi(Action action)
+    {
+        if (action == null) return;
+        if (IsOnUiThread()) action();
+        else RunOnUiThread(action);
+    }
+
+    static void InvokeOnGameThread(Action callback)
+    {
+        if (callback == null) return;
+        try
+        {
+            var task = new System.Threading.Tasks.Task(callback);
+            var enqueue = FindSmapiType("StardewModdingAPI.Android.Threading.AsyncTaskDispatcher")
+                ?.GetMethod("EnqueueMainThread", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null,
+                    new[] { typeof(System.Threading.Tasks.Task), typeof(string) }, null);
+            if (enqueue != null)
+            {
+                enqueue.Invoke(null, new object[] { task, null });
+                return;
+            }
+
+            var runOnMain = FindSmapiType("StardewModdingAPI.Android.Threading.MainThreadDispatcher")
+                ?.GetMethod("RunOnMainThread", BindingFlags.Public | BindingFlags.Static, null,
+                    new[] { typeof(Action), typeof(string) }, null);
+            if (runOnMain != null)
+            {
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try { runOnMain.Invoke(null, new object[] { callback, null }); }
+                    catch (Exception ex) { Console.WriteLine("[HamioGate] runOnMain failed: " + ex.Message); }
+                });
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("[HamioGate] InvokeOnGameThread failed: " + ex.Message);
+        }
+        try { callback(); } catch (Exception ex) { Console.WriteLine("[HamioGate] fallback callback: " + ex.Message); }
+    }
+
+    static Type FindSmapiType(string fullName)
+    {
+        var type = Type.GetType(fullName + ", StardewModdingAPI", false);
+        if (type != null) return type;
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            type = assembly.GetType(fullName, false);
+            if (type != null) return type;
+        }
+        return null;
+    }
+
     public static void SetupDisplaySettings()
     {
         var MobileDisplayType = typeof(MainActivity).Assembly.GetType("StardewValley.Mobile.MobileDisplay");

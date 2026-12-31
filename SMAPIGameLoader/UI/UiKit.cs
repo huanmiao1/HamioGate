@@ -43,6 +43,37 @@ internal static class UiKit
     /// <summary>卡片/输入框描边总开关，默认关；主题设置里可开。</summary>
     public static bool ShowStrokes = false;
 
+    /// <summary>全局 Frost 透窗模式：深雾蓝玻璃 + 白字 + 亮蓝点缀，让壁纸大面积透出来。</summary>
+    public static bool FrostMode = false;
+
+    /// <summary>MiuShell 浅色调色板（保留方法名供原有调用点使用）：奶油白卡片、深墨字、主题强调色、关闭玻璃采样。</summary>
+    public static void ApplyFrostPalette()
+    {
+        FrostMode = false;
+        var accent = ThemeManager.FindAccent(ThemeManager.AccentId);
+        Surface = Color.Argb(242, 250, 253, 255);      // #F2FAFDFF 奶油白
+        CardBg = Color.Argb(242, 250, 253, 255);
+        SurfaceSoft = Color.Rgb(241, 245, 250);        // #F1F5FA 分段轨道
+        SurfaceBlue = Color.Rgb(234, 244, 254);        // #EAF4FE 浅蓝
+        TextMain = Color.Rgb(20, 22, 26);              // #14161A
+        TextGray = Color.Rgb(100, 116, 139);           // #64748B
+        TextMuted = Color.Rgb(138, 148, 163);          // #8A94A3
+        Stroke = Color.Rgb(216, 229, 242);             // #D8E5F2
+        Accent = accent.Accent;
+        AccentDeep = accent.AccentDeep;
+        AccentSoft = accent.AccentSoft;
+        AccentPillStart = accent.PillStart;
+        AccentPillEnd = accent.PillEnd;
+        int r = accent.Accent.R, g = accent.Accent.G, b = accent.Accent.B;
+        AccentBorder = Color.Argb(52, r, g, b);
+        Glow = Color.Argb(48, r, g, b);
+        AccentRing = Color.Argb(40, r, g, b);
+        AccentHalo = Color.Argb(26, r, g, b);
+        AccentGhost = Color.Argb(22, r, g, b);
+        Danger = Color.Rgb(217, 74, 74);               // #D94A4A
+        ShowStrokes = ThemeManager.ShowStrokes;
+    }
+
     static Color? Border(Color? stroke)
         => !ShowStrokes && stroke.HasValue && stroke.Value == Stroke ? null : stroke;
     public static Color Danger = Color.Rgb(224, 90, 79);
@@ -53,7 +84,7 @@ internal static class UiKit
     public static Color AccentGhost = Color.Argb(18, 100, 181, 246);
 
     public static Drawable PageBackground(Context c, bool fullScreen = false)
-        => new HamioPageBackground(c, fullScreen);
+        => new FrostWallpaperDrawable(c, false);
 
     /// <summary>
     ///     平板内容限宽：把整页内容放进一个居中、有最大宽度的容器里。
@@ -238,7 +269,7 @@ internal static class UiKit
     /// 统一的按压缩放：按下 0.97、抬起回弹，接近 iOS 的手感。
     /// 只做视觉反馈，不拦截点击（Handled 保持 false）。
     /// </summary>
-    public static void Pressable(View view, float scale = 0.97f, bool haptic = false)
+    public static void Pressable(View view, float scale = 0.96f, bool haptic = false)
     {
         if (view == null)
             return;
@@ -249,13 +280,13 @@ internal static class UiKit
         {
             var action = e.Event?.Action ?? MotionEventActions.Cancel;
             view.Animate().Cancel();
-
+            var ease = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
             if (action == MotionEventActions.Down)
             {
                 view.Animate()
                     .ScaleX(scale).ScaleY(scale)
-                    .SetDuration(90)
-                    .SetInterpolator(new DecelerateInterpolator())
+                    .SetDuration(140)
+                    .SetInterpolator(ease)
                     .Start();
                 if (haptic)
                     view.PerformHapticFeedback(FeedbackConstants.KeyboardTap);
@@ -265,8 +296,8 @@ internal static class UiKit
             {
                 view.Animate()
                     .ScaleX(1f).ScaleY(1f)
-                    .SetDuration(260)
-                    .SetInterpolator(new OvershootInterpolator(1.6f))
+                    .SetDuration(180)
+                    .SetInterpolator(ease)
                     .Start();
             }
 
@@ -285,12 +316,8 @@ internal static class UiKit
 
     /// <summary>带渐变的胶囊主按钮，白色高光涟漪。</summary>
     /// <summary>主按钮渐变：从主题强调色轻微提亮到压深，保证白字在暖金/珊瑚主题下也能读清。</summary>
-    public static Color ButtonGradientStart => Color.Rgb(
-        Math.Min(255, AccentDeep.R + 8), Math.Min(255, AccentDeep.G + 8),
-        Math.Min(255, AccentDeep.B + 8));
-    public static Color ButtonGradientEnd => Color.Rgb(
-        (int)(AccentDeep.R * 0.82f), (int)(AccentDeep.G * 0.82f),
-        (int)(AccentDeep.B * 0.82f));
+    public static Color ButtonGradientStart => AccentPillStart;
+    public static Color ButtonGradientEnd => AccentPillEnd;
 
     public static Drawable GradientRipple(Context c, Color start, Color end,
         float radiusDp, Color ripple)
@@ -382,6 +409,8 @@ internal static class UiKit
             {
                 controller.Show(WindowInsetsCompat.Type.StatusBars()
                     | WindowInsetsCompat.Type.NavigationBars());
+                controller.AppearanceLightStatusBars = true;
+                controller.AppearanceLightNavigationBars = true;
             }
         }
         catch
@@ -430,7 +459,7 @@ internal static class UiKit
         var d = new GradientDrawable();
         d.SetColor(fill);
         d.SetCornerRadius(Dp(c, radiusDp));
-        stroke = Border(stroke);
+        if (!FrostMode) stroke = Border(stroke);
         if (stroke != null)
             d.SetStroke(Dp(c, strokeDp), stroke.Value);
         return d;
@@ -444,7 +473,7 @@ internal static class UiKit
         d.SetColor(fill);
         var r = Dp(c, radiusDp);
         d.SetCornerRadii(new[] { r, r, r, r, 0f, 0f, 0f, 0f });
-        stroke = Border(stroke);
+        if (!FrostMode) stroke = Border(stroke);
         if (stroke != null)
             d.SetStroke(Dp(c, strokeDp), stroke.Value);
         return d;
@@ -457,7 +486,7 @@ internal static class UiKit
             horizontal ? GradientDrawable.Orientation.LeftRight : GradientDrawable.Orientation.TopBottom,
             new[] { start.ToArgb(), end.ToArgb() });
         d.SetCornerRadius(Dp(c, radiusDp));
-        stroke = Border(stroke);
+        if (!FrostMode) stroke = Border(stroke);
         if (stroke != null)
             d.SetStroke(Dp(c, 1), stroke.Value);
         return d;
@@ -469,6 +498,7 @@ internal static class UiKit
     /// </summary>
     public static Drawable HeaderScrim(Context c, float heightDp = 132f)
     {
+        if (FrostMode) return new ColorDrawable(Color.Transparent);
         var d = new GradientDrawable(GradientDrawable.Orientation.TopBottom,
             new[]
             {
@@ -490,6 +520,8 @@ internal static class UiKit
         tv.SetLineSpacing(0f, 1.18f);
         if (medium)
             tv.Typeface = Typeface.Create("sans-serif-medium", TypefaceStyle.Normal);
+        if (FrostMode)
+            tv.SetShadowLayer(3.6f, 0f, 1f, Color.Argb(88, 4, 16, 38));
         return tv;
     }
 
@@ -533,10 +565,10 @@ internal static class UiKit
         var icon = new ImageView(c);
         icon.SetImageResource(iconResId);
         icon.SetScaleType(ImageView.ScaleType.CenterInside);
-        icon.SetColorFilter(filled ? AccentDeep : TextGray, PorterDuff.Mode.SrcIn);
+        icon.SetColorFilter(FrostMode ? (filled ? Color.Rgb(228, 240, 255) : Color.Rgb(198, 222, 250)) : (filled ? AccentDeep : TextGray), PorterDuff.Mode.SrcIn);
         icon.SetPadding(Dp(c, 8), Dp(c, 8), Dp(c, 8), Dp(c, 8));
-        icon.Background = RoundRect(c, filled ? AccentSoft : SurfaceSoft, sizeDp / 2f,
-            filled ? AccentBorder : Stroke);
+        icon.Background = RoundRect(c, FrostMode ? (filled ? Color.Argb(102, 54, 110, 184) : Color.Argb(80, 32, 62, 110)) : (filled ? AccentSoft : SurfaceSoft), sizeDp / 2f,
+            FrostMode ? Color.Argb(64, 190, 224, 255) : (filled ? AccentBorder : Stroke));
         return icon;
     }
 
@@ -545,9 +577,9 @@ internal static class UiKit
         var tv = Text(c, text, 14f, Color.White, true);
         tv.Gravity = GravityFlags.Center;
         tv.SetPadding(Dp(c, 18), 0, Dp(c, 18), 0);
-        // 主按钮用与首页启动按钮同一套浅蓝渐变，比纯色块更有层次。
-        tv.Background = GradientRipple(c, ButtonGradientStart, ButtonGradientEnd, 16f,
-            Color.Argb(52, 255, 255, 255));
+        // MiuShell 天蓝胶囊主按钮
+        tv.Background = GradientRipple(c, AccentPillStart, AccentPillEnd, Math.Min(28f, heightDp / 2f),
+            Color.Argb(51, 255, 255, 255));
         tv.Clickable = true;
         tv.Focusable = true;
         tv.SetMinHeight(Dp(c, heightDp));
@@ -578,10 +610,22 @@ internal static class UiKit
 
     public static TextView ActionPill(Context c, string text, bool accent = false)
     {
+        if (FrostMode)
+        {
+            var ftv = Text(c, text, 10.5f,
+                accent ? Color.Rgb(19, 42, 79) : Color.Rgb(224, 238, 255), true);
+            ftv.Gravity = GravityFlags.Center;
+            ftv.SetPadding(Dp(c, 11), 0, Dp(c, 11), 0);
+            ftv.Background = accent ? FrostKit.RippleBright(c, Radius.Pill)
+                : FrostKit.RippleGlass(c, Radius.Pill, 108);
+            return ftv;
+        }
         var tv = Text(c, text, 10.5f, accent ? AccentDeep : TextGray, true);
         tv.Gravity = GravityFlags.Center;
         tv.SetPadding(Dp(c, 10), 0, Dp(c, 10), 0);
-        tv.Background = Ripple(c, ShowStrokes ? Surface : SurfaceSoft, Radius.Pill, AccentGhost,
+        // MiuShell 胶囊按钮：强调=浅主题色底+主题色边；普通=极浅蓝白底+浅蓝细边
+        tv.Background = Ripple(c,
+            accent ? AccentSoft : Color.Rgb(245, 249, 253), 20f, AccentGhost,
             accent ? Accent : Stroke, 1f);
         return tv;
     }
@@ -621,6 +665,7 @@ internal static class UiKit
 
     public static void StyleSwitch(SwitchCompat sw)
     {
+        if (FrostMode) { FrostKit.StyleFrostSwitch(sw); return; }
         var states = new int[][]
         {
             new int[] { Android.Resource.Attribute.StateChecked },
@@ -635,7 +680,7 @@ internal static class UiKit
 
     public static LinearLayout Card(Context c, float radiusDp = 16f)
     {
-        radiusDp = Math.Min(radiusDp, 18f);
+        radiusDp = Math.Min(radiusDp, 20f);
         var card = new LinearLayout(c);
         card.Orientation = Orientation.Vertical;
         card.SetPadding(Dp(c, 14), Dp(c, 14), Dp(c, 14), Dp(c, 14));
@@ -659,7 +704,7 @@ internal static class UiKit
         var icon = new ImageView(c);
         icon.SetImageResource(iconResId);
         icon.SetScaleType(ImageView.ScaleType.CenterInside);
-        icon.SetColorFilter((tint ?? AccentDeep), PorterDuff.Mode.SrcIn);
+        icon.SetColorFilter((tint ?? (FrostMode ? Color.Rgb(220, 236, 255) : AccentDeep)), PorterDuff.Mode.SrcIn);
         icon.SetPadding(Dp(c, 2), Dp(c, 2), Dp(c, 2), Dp(c, 2));
         return icon;
     }

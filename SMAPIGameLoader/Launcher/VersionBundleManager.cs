@@ -297,8 +297,7 @@ internal static class VersionBundleManager
                     throw new Exception("整合包缺少 SMAPI 包，无法还原导出时的 SMAPI 版本");
                 ZipFileTool.Extract(smapiEntry, stagingSmapi);
 
-                if (!SMAPIInstaller.ValidateSmapiZip(stagingSmapi))
-                    throw new Exception("整合包里的 SMAPI 包无效");
+                // SMAPI 内核锁死：整合包内的内核 zip 仅做兼容忽略，不再安装。
 
                 foreach (var entry in zip.Entries)
                 {
@@ -341,11 +340,9 @@ internal static class VersionBundleManager
             CopyDirectory(stagingMods, profile.ModsDir);
             CopyDirectory(stagingSaves, profile.SavesDir);
 
-            Directory.CreateDirectory(Path.GetDirectoryName(profile.SmapiZipPath));
-            File.Copy(stagingSmapi, profile.SmapiZipPath, true);
-            profile.SmapiVersion = manifest.SmapiVersion;
+            // 内核锁死：导入整合包只取模组、存档与排序配置，不写入整合包自带的 SMAPI 内核 zip。
+            profile.SmapiVersion = SMAPIInstaller.BuiltInVersion;
             WriteModOrder(profile.ModsDir, manifest.Mods);
-            VersionManager.SetSmapiBundle(profile, manifest.SmapiVersion, stagingSmapi);
 
             // 导入后直接成为当前版本
             VersionManager.SwitchTo(profile);
@@ -440,64 +437,20 @@ internal static class VersionBundleManager
 
     static SmapiSource ResolveSmapi(Activity activity, VersionProfile profile)
     {
-        var activeZip = SMAPIInstaller.GetActiveBundleZipPath();
-        if (activeZip != null && SMAPIInstaller.ValidateSmapiZip(activeZip))
+        // 内核全局锁死：导出整合包始终使用内置 NRT 4.5.2.6 内核包。
+        var temp = Path.Combine(Application.Context.CacheDir.AbsolutePath,
+            "bundle-smapi-" + Guid.NewGuid().ToString("N") + ".zip");
+        using (var asset = activity.Assets.Open(SMAPIInstaller.BuiltInAssetName))
+        using (var output = File.Create(temp))
         {
-            var current = SMAPIInstaller.GetCurrentVersion()?.ToString();
-            if (string.IsNullOrWhiteSpace(current) || current.StartsWith("0.0.0"))
-                current = profile?.SmapiVersion;
-            if (string.IsNullOrWhiteSpace(current))
-                current = SMAPIInstaller.BuiltInVersion;
-
-            return new SmapiSource { ZipPath = activeZip, Version = current };
+            asset.CopyTo(output);
         }
-
-        if (profile != null && !VersionManager.IsActive(profile) &&
-            File.Exists(profile.SmapiZipPath) &&
-            SMAPIInstaller.ValidateSmapiZip(profile.SmapiZipPath))
+        return new SmapiSource
         {
-            return new SmapiSource
-            {
-                ZipPath = profile.SmapiZipPath,
-                Version = string.IsNullOrWhiteSpace(profile.SmapiVersion)
-                    ? SMAPIInstaller.BuiltInVersion
-                    : profile.SmapiVersion,
-            };
-        }
-
-        // 老数据没有归档包时，如果当前安装的就是内置版本，直接取 APK 内置 zip
-        var installedVersion = SMAPIInstaller.GetCurrentVersion()?.ToString();
-        if (!SMAPIInstaller.IsInstalled || string.IsNullOrWhiteSpace(installedVersion) ||
-            installedVersion == SMAPIInstaller.BuiltInVersion)
-        {
-            var temp = Path.Combine(Application.Context.CacheDir.AbsolutePath,
-                "bundle-smapi-" + Guid.NewGuid().ToString("N") + ".zip");
-            try
-            {
-                using var asset = activity.Assets.Open(SMAPIInstaller.BuiltInAssetName);
-                using var output = File.Create(temp);
-                asset.CopyTo(output);
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("无法读取内置 4.3.2.5 内核包，请重启应用后再导出", ex);
-            }
-
-            if (!SMAPIInstaller.ValidateSmapiZip(temp))
-            {
-                try { File.Delete(temp); } catch { }
-                throw new Exception("内置 SMAPI 包校验失败，请重新安装 SMAPI 后再导出");
-            }
-
-            return new SmapiSource
-            {
-                ZipPath = temp,
-                Version = SMAPIInstaller.BuiltInVersion,
-                IsTemp = true,
-            };
-        }
-
-        throw new Exception("当前内核包没有归档，请重启应用重新安装内置 4.3.2.5 后再导出");
+            ZipPath = temp,
+            Version = SMAPIInstaller.BuiltInVersion,
+            IsTemp = true,
+        };
     }
 
     static void AddDirectory(ZipArchive zip, string sourceDir, string entryPrefix)

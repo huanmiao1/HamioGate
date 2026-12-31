@@ -1,81 +1,28 @@
 # HamioGate
 
-![HamioGate](SMAPIGameLoader/Resources/Drawable/Icon.png)
+Android 端《星露谷物语》SMAPI 启动器（包名 `io.hamiogate.gameloader`），基于开源项目 [NRTnarathip/SMAPI-Android-1.1.7](https://github.com/NRTnarathip) 二次开发。
 
-HamioGate 是面向 Android 的 **SMAPI 启动器**，用于在手机上启动《星露谷物语》并管理 SMAPI 模组、Nexus 下载、联机房间和游戏内虚拟按键。
+- 内置/锁定 NRT SMAPI `4.5.2.6` 内核（随包内置 `SMAPI-Android-4.5.2.6.zip`）
+- MiuShell 奶油白 + 天蓝清爽浅色 UI，横竖屏自适应，8 种界面语言
+- 模组管理、版本隔离、下载中心（多线程分段下载、N网页面翻译与内置浏览器）
+- 联机支持（内置 EasyTier/VPN 组件，原生库位于 `SMAPIGameLoader/libs/arm64-v8a/`）
+- 检查更新与开屏公告：更新地址与公告由服务器控制台统一管理，「关于软件」自动识别 GitHub Releases 最新正式版/测试版（已有更新正式版时自动隐藏测试版），支持多线程下载校验并拉起系统覆盖安装
 
-> 本项目基于 [NRTnarathip](https://github.com/NRTnarathip) 的 **SMAPI Launcher 1.1.7 源代码**修改，不是从 APK 反编译，也不是 NRT 官方发布。上游原仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)。
+## 当前版本
 
-> 需要正版《星露谷物语》（Google Play）。不支持修改版或盗版 APK。
+- **HamioGate 1.3.0**
+- 应用版本名 `versionName = 1.3.0`，ABI：`arm64-v8a`，包格式：`apk`（Release）
 
-## 最新版本
+## 从源码构建
 
-**1.2.0 正式版** · `versionCode 1796907540` · Android 9+
-
-- 首页横屏双栏 1:1 对称布局，页脚右对齐
-- 横屏全屏沉浸，状态栏/导航条隐藏，边缘滑动呼出
-- 联机页、Nexus 详情、社区、下载中心顶栏防裁切
-- 页面切换改为纯淡入淡出
-- 虚拟按键：键鼠模式与手柄模式均可拖动、调大小、调透明度；手柄按键文字固定，其余编辑能力与键鼠一致
-- 模组管理、Nexus 下载、SMAPI 切换、EasyTier 联机、主题系统
-
-安装包和源码压缩包见 [Releases](https://github.com/huanmiao1/HamioGate/releases)。
-
-## 构建
-
-环境：
-
-- .NET SDK 9
-- Android SDK（compileSdk 35）
-- JDK 17
+环境要求：.NET 9 SDK（Android 工作负载 `maui-android` / `android`）、JDK 17、Android SDK（API 35 / build-tools 34+）。
 
 ```bash
-export DOTNET_ROOT=/path/to/dotnet
-export PATH=$DOTNET_ROOT:$PATH
-export ANDROID_HOME=/path/to/android-sdk
-export ANDROID_SDK_ROOT=$ANDROID_HOME
-export JAVA_HOME=/path/to/jdk17
-
-dotnet build SMAPIGameLoader/SMAPIGameLoader.csproj -c Release
+dotnet build SMAPIGameLoader/SMAPIGameLoader.csproj -c Release -f net9.0-android -p:RuntimeIdentifiers=android-arm64 -p:AndroidPackageFormat=apk
 ```
 
-产物：
+签名配置位于 `SMAPIGameLoader/SMAPIGameLoader.csproj` 与 `SMAPIGameLoader/debug.keystore`（默认口令 `android`）。
 
-```text
-SMAPIGameLoader/bin/Release/net9.0-android/io.hamiogate.gameloader-Signed.apk
-```
+## 下载
 
-## 目录
-
-```text
-SMAPIGameLoader/
-├── Assets/          # 内置 SMAPI 包
-├── Game/            # 游戏启动、虚拟按键、手柄注入
-├── Launcher/        # 启动器、Nexus 详情、下载中心、联机页
-├── Nexus/           # Nexus API 与下载引擎
-├── Pages/           # 首页、模组、存档
-├── UI/              # 主题、控件、弹窗
-└── SMAPIGameLoader.csproj
-AssemblyStore/       # 程序集存储子工程
-SharedLibs/          # Harmony/MonoMod 与游戏依赖
-```
-
-## 来源与致谢
-
-HamioGate 的工程骨架来自 **NRTnarathip 的 SMAPI Launcher 1.1.7 源代码**（上游 tag `1.1.7`），在此基础上继续开发，不是从 APK 反编译出来的重建包。
-
-- 上游仓库：[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)
-- 上游 1.1.7：<https://github.com/NRTnarathip/SMAPI-Android-Launcher/releases/tag/1.1.7>
-- 感谢 [@NRTnarathip](https://github.com/NRTnarathip) 及上游贡献者
-
-HamioGate 相对上游的主要改动：横屏双栏首页、白透液态玻璃主题、Nexus 详情与下载中心、EasyTier 联机页、SMAPI 版本管理、可编辑虚拟按键与手柄模式等。
-
-上游与本项目均采用 GPL-3.0。
-
-## 说明
-
-当前版本号为 `1.2.0`。源码中的 `ApplicationVersion` 使用构建时的 Unix 时间戳生成，`ApplicationDisplayVersion` 固定为 `1.2.0`。
-
-## License
-
-GPL-3.0，见 [LICENSE](LICENSE)。
+请前往右侧 **Releases** 页面下载最新正式版 `HamioGate-*.apk`，同 Release 附有完整源码压缩包，也可直接使用 GitHub 自动生成的 Source code 归档。

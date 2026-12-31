@@ -98,9 +98,7 @@ internal class SaveManagerPage : LinearLayout
         saveListView.SetBackgroundColor(Android.Graphics.Color.Transparent);
         saveListView.CacheColorHint = Android.Graphics.Color.Transparent;
         saveListView.SetClipToPadding(false);
-        saveListView.SetPadding(0, 0, 0, landscape
-            ? UiKit.Dp(activity, 12)
-            : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 82));
+        saveListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
         adapter = new SaveAdapter(activity, this, saves);
         saveListView.Adapter = adapter;
         listHost.AddView(saveListView, new FrameLayout.LayoutParams(
@@ -187,7 +185,7 @@ internal class SaveManagerPage : LinearLayout
         else
         {
             var accentColor = UiKit.AccentDeep;
-            btn.Background = UiKit.RoundRect(activity,
+            btn.Background = UiKit.FrostMode ? FrostKit.RippleGlass(activity, 19f, 104) : UiKit.RoundRect(activity,
                 Android.Graphics.Color.Argb(150, 255, 255, 255), 19f,
                 Android.Graphics.Color.Argb(105, accentColor.R, accentColor.G, accentColor.B), 1f);
             row.AddView(btn, lp);

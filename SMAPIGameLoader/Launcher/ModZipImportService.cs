@@ -84,95 +84,83 @@ public static class ModZipImportService
         }
 
     normalInstall:
-        var staging = Path.Combine(Path.GetTempPath(), "hamiogate-import",
+        // staging 放在 ExternalFilesDir 下（与 Mods 同一存储卷），落位时 Directory.Move 直接原子改名，
+        // 不再跨 /data 与 /sdcard 复制几百 MB，也不会再抛 Cross-device link。
+        var staging = Path.Combine(FileTool.ExternalFilesDir, ".hg-staging",
             Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
-            using (var archive = ZipFile.OpenRead(zipPath))
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var relative = entry.FullName.Replace('\\', '/').TrimStart('/');
-                    if (string.IsNullOrWhiteSpace(relative) ||
-                        relative.EndsWith("/", StringComparison.Ordinal))
-                        continue;
+            ModPackagePlanner.ExtractZipSafe(zipPath, staging, ct);
+            ModPackagePlanner.ExpandNestedModZips(staging, ct);
 
-                    var full = Path.GetFullPath(Path.Combine(staging, relative));
-                    if (!full.StartsWith(Path.GetFullPath(staging) + Path.DirectorySeparatorChar,
-                            StringComparison.Ordinal))
-                        throw new InvalidDataException("压缩包包含非法路径，已中止安装。");
-                    Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-                    entry.ExtractToFile(full, true);
-                }
+            var units = ModPackagePlanner.CollectInstallableUnits(staging);
+            if (units.Count == 0)
+                throw new InvalidDataException(
+                    "ZIP 内没有找到 manifest.json（含内层 ZIP 检查），不能作为 SMAPI 模组包安装。");
+
+            string fallbackName = Path.GetFileNameWithoutExtension(zipPath);
+            if (!string.IsNullOrWhiteSpace(modName) &&
+                !modName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                fallbackName = modName;
+
+            // 判断用户是否安装到当前激活的 Mods 库；是则在整个 Mods 库范围查重 UniqueID。
+            string searchRoot = targetRoot;
+            try
+            {
+                var liveRoot = Path.GetFullPath(VersionManager.LiveModsDir)
+                    .TrimEnd(Path.DirectorySeparatorChar);
+                var targetFull = Path.GetFullPath(targetRoot)
+                    .TrimEnd(Path.DirectorySeparatorChar);
+                if (string.Equals(targetFull, liveRoot, StringComparison.OrdinalIgnoreCase) ||
+                    targetFull.StartsWith(liveRoot + Path.DirectorySeparatorChar,
+                        StringComparison.OrdinalIgnoreCase))
+                    searchRoot = VersionManager.LiveModsDir;
             }
+            catch { }
 
-            var manifests = Directory.EnumerateFiles(staging, "manifest.json",
-                SearchOption.AllDirectories).ToList();
-            if (manifests.Count == 0)
-                throw new InvalidDataException("ZIP 内没有 manifest.json，不能安装为 Mod。");
+            var backupRoot = Path.Combine(FileTool.ExternalFilesDir, ".hg-mod-backups",
+                DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" +
+                Guid.NewGuid().ToString("N").Substring(0, 4));
 
-            var targets = new List<string>();
-            if (manifests.Count == 1)
+            var summary = ModPackagePlanner.PlaceUnits(units, staging, targetRoot,
+                searchRoot, fallbackName, backupRoot, ct);
+
+            var targets = summary.Units.Select(u => u.Dir).ToList();
+            var sb = new System.Text.StringBuilder();
+            if (summary.UpdatedCount > 0 && summary.Units.Count > summary.UpdatedCount)
             {
-                var manifestDir = Path.GetDirectoryName(manifests[0])!;
-                string name;
-                string source;
-                if (SamePath(manifestDir, staging))
-                {
-                    name = ReadName(manifests[0]);
-                    if (string.IsNullOrWhiteSpace(name))
-                        name = Path.GetFileNameWithoutExtension(zipPath);
-                    source = staging;
-                }
-                else
-                {
-                    name = Path.GetFileName(manifestDir);
-                    source = manifestDir;
-                }
-                var target = UniqueDirectory(Path.Combine(targetRoot, SafeName(name)));
-                MoveDirectory(source, target, ct);
-                targets.Add(target);
+                sb.Append("完成：更新 ").Append(summary.UpdatedCount).Append(" 个，新增 ")
+                  .Append(summary.Units.Count - summary.UpdatedCount).Append(" 个模组。");
+            }
+            else if (summary.UpdatedCount > 0)
+            {
+                sb.Append("已原位更新 ").Append(summary.UpdatedCount)
+                  .Append(" 个模组（未产生重复副本）。");
             }
             else
             {
-                // 合集包：按顶层目录（或 Mods/ 下一级目录）分别移动，保留合集结构。
-                var groups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var manifest in manifests)
-                {
-                    var rel = Path.GetRelativePath(staging, Path.GetDirectoryName(manifest)!);
-                    var parts = rel.Split(Path.DirectorySeparatorChar,
-                        StringSplitOptions.RemoveEmptyEntries);
-                    var topIndex = 0;
-                    if (parts.Length > 1 && parts[0].Equals("Mods", StringComparison.OrdinalIgnoreCase))
-                        topIndex = 1;
-                    var source = topIndex < parts.Length
-                        ? Path.Combine(staging, parts[topIndex])
-                        : staging;
-                    groups[source] = source;
-                }
-                foreach (var source in groups.Keys)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var name = SamePath(source, staging)
-                        ? ReadName(manifests[0])
-                        : Path.GetFileName(source);
-                    if (string.IsNullOrWhiteSpace(name)) name = "Mod";
-                    var target = UniqueDirectory(Path.Combine(targetRoot, SafeName(name)));
-                    MoveDirectory(source, target, ct);
-                    targets.Add(target);
-                }
+                sb.Append("已安装 ").Append(summary.Units.Count).Append(" 个模组：");
+                sb.Append(string.Join("、", summary.Units.Take(8).Select(u =>
+                    string.IsNullOrWhiteSpace(u.Name) ? Path.GetFileName(u.Dir) : u.Name)));
+                if (summary.Units.Count > 8) sb.Append(" 等");
             }
 
-            var names = targets.Select(Path.GetFileName).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+            if (summary.PreservedConfigCount > 0)
+                sb.Append("\n已保留 ").Append(summary.PreservedConfigCount).Append(" 个模组原有的 config.json 配置。");
+            if (summary.RemovedDuplicates > 0)
+                sb.Append("\n已清理 ").Append(summary.RemovedDuplicates).Append(" 份旧重复副本（避免同 UniqueID 冲突）。");
+            if (summary.UpdatedCount > 0)
+                sb.Append("\n旧版本已备份到外部私有目录 .hg-mod-backups（不在 Mods 内，不影响加载）。");
+
+            // 体检功能已按用户要求移除，不再追加体检提示。
+
+            FileTool.ClearCache();
             return new ModZipImportResult
             {
-                Count = targets.Count,
+                Count = summary.Units.Count,
                 Targets = targets,
-                Message = names.Count == 0
-                    ? "安装完成"
-                    : "已安装 " + names.Count + " 个 Mod：" + string.Join("、", names)
+                Message = sb.ToString()
             };
         }
         finally

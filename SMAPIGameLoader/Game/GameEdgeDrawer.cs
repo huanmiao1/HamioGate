@@ -27,6 +27,8 @@ internal sealed class GameEdgeDrawer
     TextView _modeRow;
     TextView _virtualRow;
     TextView _fpsRow;
+    TextView _limitRow;
+    TextView _perfRow;
     FpsMeterView _fps;
     bool _open;
     bool _hintShown;
@@ -42,7 +44,9 @@ internal sealed class GameEdgeDrawer
             Focusable = false
         };
         _root.SetClipChildren(false);
-        _root.Elevation = Dp(60);
+        // 整屏覆盖层不要 elevation：否则系统会为整屏建离屏阴影，游戏每帧多一层合成。
+        // 抽屉本身的阴影由 _panel 的 elevation 提供，视觉不变。
+        _root.Elevation = 0;
 
         _drawer = new FrameLayout(activity)
         {
@@ -80,6 +84,7 @@ internal sealed class GameEdgeDrawer
         _root.AddView(_fps, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         ApplyFpsSettings();
+        FpsSettings.OverlayRefreshRequested += ApplyFpsSettings;
 
         decor.AddView(_root, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -97,6 +102,7 @@ internal sealed class GameEdgeDrawer
 
     public void Detach()
     {
+        FpsSettings.OverlayRefreshRequested -= ApplyFpsSettings;
         _fps?.Stop();
         if (_root.Parent is ViewGroup parent)
             parent.RemoveView(_root);
@@ -175,12 +181,21 @@ internal sealed class GameEdgeDrawer
             Color.Argb(18, 54, 72, 80), 8);
         _fpsRow.Click += (_, _) => OpenFpsSettings();
 
+        _limitRow = MenuRow(ctx, content, "", Color.Rgb(44, 56, 62),
+            Color.Argb(18, 54, 72, 80), 8);
+        _limitRow.Click += (_, _) => OpenFrameLimitSettings();
+
+        _perfRow = MenuRow(ctx, content, "性能与运行设置", Color.Rgb(44, 56, 62),
+            Color.Argb(18, 54, 72, 80), 8);
+        _perfRow.Click += (_, _) => OpenPerformanceCenter();
+
         var quit = MenuRow(ctx, content, LanguageManager.T("退出游戏"), Color.Rgb(184, 52, 58),
             Color.Argb(25, 190, 58, 64), 10);
         quit.Click += (_, _) => ConfirmQuit();
 
         RefreshVirtualRows();
         RefreshFpsRow();
+        RefreshFrameLimitRow();
         return panel;
     }
 
@@ -224,6 +239,50 @@ internal sealed class GameEdgeDrawer
         }
     }
 
+    void OpenPerformanceCenter()
+    {
+        CloseDrawer();
+        try
+        {
+            PerformanceCenterDialog.Show(_activity, ApplyFpsSettings);
+        }
+        catch (Exception ex)
+        {
+            Android.Util.Log.Error("HamioGatePerf", ex.ToString());
+            Toast.MakeText(_activity, "性能设置打开失败：" + ex.Message, ToastLength.Short)?.Show();
+        }
+    }
+
+    void OpenFrameLimitSettings()
+    {
+        CloseDrawer();
+        try
+        {
+            FrameLimitDialog.Show(_activity, ApplyFrameLimit);
+        }
+        catch (Exception ex)
+        {
+            Android.Util.Log.Error("HamioGateFps", ex.ToString());
+            Toast.MakeText(_activity, "锁帧设置打开失败：" + ex.Message,
+                ToastLength.Short)?.Show();
+        }
+    }
+
+    void ApplyFrameLimit()
+    {
+        FrameLimiter.Apply();
+        RefreshFrameLimitRow();
+    }
+
+    void RefreshFrameLimitRow()
+    {
+        if (_limitRow == null)
+            return;
+        _limitRow.Text = FpsSettings.FrameLimit <= 0
+            ? "锁帧 · 关"
+            : "锁帧 · " + FpsSettings.FrameLimit + " 帧";
+    }
+
     void ApplyFpsSettings()
     {
         if (_fps != null)
@@ -231,7 +290,7 @@ internal sealed class GameEdgeDrawer
             _fps.ApplySettings();
             _fps.Visibility = FpsSettings.Enabled && !_open
                 ? ViewStates.Visible : ViewStates.Gone;
-            if (FpsSettings.Enabled) _fps.Start();
+            if (FpsSettings.Enabled && !_open) _fps.Start();
             else _fps.Stop();
         }
         RefreshFpsRow();
@@ -373,7 +432,7 @@ internal sealed class GameEdgeDrawer
         HideSwipeHint();
         RefreshVirtualRows();
         _open = true;
-        if (_fps != null) _fps.Visibility = ViewStates.Gone;
+        ApplyFpsSettings();
         _edge.Visibility = ViewStates.Gone;
         _drawer.Visibility = ViewStates.Visible;
         _panel.TranslationX = -Dp(302);
@@ -403,9 +462,7 @@ internal sealed class GameEdgeDrawer
             {
                 _drawer.Visibility = ViewStates.Gone;
                 _edge.Visibility = ViewStates.Visible;
-                if (_fps != null)
-                    _fps.Visibility = FpsSettings.Enabled
-                        ? ViewStates.Visible : ViewStates.Gone;
+                ApplyFpsSettings();
             }))
             .Start();
         _scrim.Animate().Alpha(0f).SetDuration(160).Start();

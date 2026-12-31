@@ -45,13 +45,12 @@ internal class SegmentedBar : ViewGroup
         labelTextSize = labelSp;
 
         // 旧版 1.1.0：整条是 pill 轨道，选中项是浅蓝滑块，不是 iOS 白滑块。
-        Background = UiKit.RoundRect(context,
-            filledActive ? Color.Argb(252, 255, 255, 255) : UiKit.SurfaceBlue,
-            heightDp / 2f, UiKit.Stroke);
+        Background = UiKit.RoundRect(context, UiKit.SurfaceSoft,
+            Math.Min(15f, heightDp / 2f), UiKit.Stroke);
 
         indicator = new View(context);
         indicator.Background = UiKit.RoundRect(context, UiKit.AccentSoft,
-            (heightDp - 10f) / 2f, UiKit.AccentBorder);
+            Math.Min(12f, (heightDp - 10f) / 2f), UiKit.AccentBorder);
         indicator.Clickable = false;
         AddView(indicator);
 
@@ -114,22 +113,52 @@ internal class SegmentedBar : ViewGroup
     /// <summary>把底栏交给外层液态玻璃容器，自身只保留透明轨道和玻璃选中块。</summary>
     public void UseGlass(Color? indicatorFill = null, Color? indicatorBorder = null)
     {
-        Background = null;
         if (indicator == null)
             return;
 
         var density = Context.Resources.DisplayMetrics.Density;
         var radius = Math.Max(10f, (barHeight / density - 10f) / 2f);
+        // MiuShell 分段：可见的浅蓝白轨道胶囊 + 浮起的纯白选中块
+        Background = UiKit.RoundRect(Context, Color.Argb(240, 241, 246, 251), radius,
+            Color.Rgb(216, 229, 242), 1f);
         if (!ThemeManager.LiquidGlassEnabled)
         {
             indicator.Background = UiKit.RoundRect(Context,
-                UiKit.AccentSoft, radius, UiKit.AccentBorder, 1f);
+                Color.Argb(255, 255, 255, 255), radius, UiKit.Accent, 1f);
             return;
         }
 
         indicator.Background = UiKit.RoundRect(Context,
-            indicatorFill ?? Color.Argb(232, 255, 255, 255), radius,
+            indicatorFill ?? Color.Argb(255, 255, 255, 255), radius,
             indicatorBorder ?? Color.Argb(205, 255, 255, 255), 1f);
+    }
+
+    /// <summary>图标飞行用：读取第 index 个 Tab 图标在屏幕上的中心坐标（不影响原绘制）。</summary>
+    public void GetIconCenterInWindow(int index, out float cx, out float cy)
+    {
+        cx = cy = 0f;
+        if (index < 0 || index >= icons.Count || icons[index] == null) return;
+        var loc = new int[2];
+        icons[index].GetLocationInWindow(loc);
+        cx = loc[0] + icons[index].Width / 2f;
+        cy = loc[1] + icons[index].Height / 2f;
+    }
+
+    public void SetIconAlphaForFlight(int index, float alpha)
+    {
+        if (index < 0 || index >= icons.Count || icons[index] == null) return;
+        icons[index].Alpha = alpha;
+    }
+
+    public void SpringIconArrive(int index)
+    {
+        if (index < 0 || index >= icons.Count || icons[index] == null) return;
+        var iv = icons[index];
+        iv.Alpha = 1f;
+        iv.ScaleX = 0.55f;
+        iv.ScaleY = 0.55f;
+        iv.Animate().ScaleX(1f).ScaleY(1f).SetDuration(240)
+            .SetInterpolator(new PathInterpolator(0.34f, 1.38f, 0.64f, 1f)).Start();
     }
 
     public void SetSelected(int index, bool animate)
@@ -172,7 +201,7 @@ internal class SegmentedBar : ViewGroup
         for (int i = 0; i < labels.Count; i++)
         {
             var color = i == selectedIndex
-                ? UiKit.AccentDeep
+                ? (UiKit.FrostMode ? Color.Rgb(255, 255, 255) : UiKit.AccentDeep)
                 : UiKit.TextGray;
             labels[i].SetTextColor(color);
             // 选中项用 medium，未选中回到 regular：颜色之外再多一层层级差。

@@ -118,6 +118,7 @@ half4 main(float2 fragCoord) {
     public Color FlatFill { get; set; } = UiKit.CardBg;
     /// <summary>毛玻璃采样半径，单位 dp；页面卡片可以比首页更雾一些。</summary>
     public float BlurDp { get; set; } = 1.6f;
+    public bool TransparentShell { get; set; } = false;
 
     public LiquidGlassPanel(Context context) : base(context)
     {
@@ -142,21 +143,10 @@ half4 main(float2 fragCoord) {
     protected override void OnAttachedToWindow()
     {
         base.OnAttachedToWindow();
-        if (attached)
-            return;
-        attached = true;
-        LiquidBackdrop.Changed += OnBackdropChanged;
-        ViewTreeObserver.ScrollChanged += OnScrollChanged;
     }
 
     protected override void OnDetachedFromWindow()
     {
-        if (attached)
-        {
-            LiquidBackdrop.Changed -= OnBackdropChanged;
-            ViewTreeObserver.ScrollChanged -= OnScrollChanged;
-            attached = false;
-        }
         base.OnDetachedFromWindow();
     }
 
@@ -175,38 +165,45 @@ half4 main(float2 fragCoord) {
         Invalidate();
     }
 
+    void DrawFrostPanel(Canvas canvas)
+    {
+        float w = Width, h = Height;
+        float r = Math.Min(w, h) * 0.5f;
+        r = Math.Min(r, UiKit.Dp(Context, RadiusDp));
+        int alpha = (int)Math.Max(84, Math.Min(152, 86 + Tint * 420));
+        using (var p = new Paint(PaintFlags.AntiAlias))
+        {
+            p.Color = Color.Argb(alpha, 16, 34, 66);
+            p.SetStyle(Paint.Style.Fill);
+            canvas.DrawRoundRect(new RectF(0, 0, w, h), r, r, p);
+            p.Color = Color.Argb(50, 205, 232, 255);
+            p.SetStyle(Paint.Style.Stroke);
+            p.StrokeWidth = Math.Max(1f, UiKit.Dp(Context, 0.8f));
+            canvas.DrawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), r, r, p);
+        }
+    }
+
     protected override void OnDraw(Canvas canvas)
     {
         base.OnDraw(canvas);
-        if (Width <= 0 || Height <= 0)
+        if (TransparentShell || Width <= 0 || Height <= 0)
             return;
 
-        if (!ThemeManager.LiquidGlassEnabled)
+        float w = Width, h = Height;
+        float r = Math.Min(w, h) * 0.5f;
+        r = Math.Min(r, UiKit.Dp(Context, RadiusDp));
+        using var paint = new Paint(PaintFlags.AntiAlias);
+        paint.SetStyle(Paint.Style.Fill);
+        paint.Color = Color.Argb(242, 250, 253, 255);
+        canvas.DrawRoundRect(new RectF(0, 0, w, h), r, r, paint);
+
+        if (UiKit.ShowStrokes)
         {
-            DrawFlat(canvas);
-            return;
+            paint.SetStyle(Paint.Style.Stroke);
+            paint.StrokeWidth = Math.Max(1f, UiKit.Dp(Context, 1f));
+            paint.Color = Color.Rgb(216, 229, 242);
+            canvas.DrawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), r, r, paint);
         }
-
-        // RuntimeShader 是 GPU 管线，必须在硬件 Canvas 上直接画。
-        // 软件 Canvas（例如系统截屏）退回半透明白玻璃，避免整块面板消失。
-        LiquidBackdrop.Ensure(Context);
-        if (canvas.IsHardwareAccelerated &&
-            Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
-            LiquidBackdrop.Bitmap != null)
-        {
-            if (shader == null && !shaderFailed)
-                BuildShader();
-
-            if (shader != null)
-            {
-                DrawShader(canvas);
-                DrawEdge(canvas);
-                return;
-            }
-        }
-
-        DrawFallback(canvas);
-        DrawEdge(canvas);
     }
 
     void DrawShader(Canvas canvas)

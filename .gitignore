@@ -363,8 +363,3 @@ MigrationBackup/
 FodyWeavers.xsd
 /AppTestCode
 /AndroidGame
-
-# HamioGate local
-.idea/
-*.pid
-*.apk

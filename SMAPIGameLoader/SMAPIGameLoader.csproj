@@ -9,7 +9,7 @@
 		<Version></Version>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.3.0</ApplicationDisplayVersion>
 		<ApplicationVersion>$([System.DateTimeOffset]::Now.ToUnixTimeSeconds())</ApplicationVersion>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
@@ -21,6 +21,8 @@
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 		<AndroidPackageFormat>apk</AndroidPackageFormat>
 		<PublishTrimmed>False</PublishTrimmed>
+		<!-- 正式包只带 arm64：手机用不到 x86_64，单这一项省 27MB。模拟器请用 Debug 构建。 -->
+		<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
 		<AndroidEnableSGenConcurrent>True</AndroidEnableSGenConcurrent>
 		<AndroidKeyStore>True</AndroidKeyStore>
 		<AndroidSigningStorePass>android</AndroidSigningStorePass>

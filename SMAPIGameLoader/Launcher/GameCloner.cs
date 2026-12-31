@@ -1,4 +1,4 @@
-﻿using Android.App;
+using Android.App;
 using Android.OS;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -108,12 +108,15 @@ internal static class GameCloner
 
                 TaskTool.NewLine("正在保存适配结果…");
                 stardewAssemblyDef.Write();
-                TaskTool.NewLine("游戏代码适配完成");
             }
 
-            //Don't load StardewValley assembly here
-            //you should load at SMAPIActivity
-            //Assembly.LoadFrom(stardewDllFilePath);
+            // 重写后二次读入完整校验，确认没有任何残留 MainActivity 引用才标记完成。
+            using (var verifyStream = File.OpenRead(GameAssemblyManager.StardewValleyFilePath))
+            {
+                var verifyAssemblyDef = StardewGameRewriter.ReadAssembly(verifyStream);
+                StardewGameRewriter.Validate(verifyAssemblyDef);
+            }
+            TaskTool.NewLine("游戏代码适配完成");
         }
 
         //Finally

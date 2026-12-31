@@ -278,20 +278,7 @@ internal static class VersionManager
             Directory.CreateDirectory(target.ModsDir);
             Directory.CreateDirectory(target.SavesDir);
 
-            // 切换前把当前正在使用的 SMAPI 归档到旧版本，便于以后切回来
-            try
-            {
-                var activeZip = SMAPIInstaller.GetActiveBundleZipPath();
-                if (activeZip != null && SMAPIInstaller.ValidateSmapiZip(activeZip))
-                {
-                    var currentVersion = SMAPIInstaller.GetCurrentVersion()?.ToString();
-                    SetSmapiBundle(from, currentVersion, activeZip);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("capture active SMAPI failed: " + ex);
-            }
+            // SMAPI 内核全局锁死为内置 NRT 4.5.2.6，切换版本档案不再改动内核。
 
             // 当前数据收回自己的档案目录
             MoveDir(LiveModsDir, from.ModsDir);
@@ -304,16 +291,7 @@ internal static class VersionManager
             activeId = target.Id;
             SaveProfiles();
 
-            // 切版本时恢复该档案绑定的 SMAPI 版本；没有绑定包就保留当前版本。
-            try
-            {
-                if (File.Exists(target.SmapiZipPath))
-                    SMAPIInstaller.InstallSMAPIFromZipFile(target.SmapiZipPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("restore version SMAPI failed: " + ex);
-            }
+            // 锁死模式：切档案只切换 Mods 与 Saves 数据，内核始终保持 NRT 4.5.2.6。
         }
 
         Changed?.Invoke();
@@ -324,21 +302,18 @@ internal static class VersionManager
     /// </summary>
     public static void SetSmapiBundle(VersionProfile profile, string version, string sourceZip)
     {
-        if (profile == null || string.IsNullOrEmpty(sourceZip) || !File.Exists(sourceZip))
-            return;
-
-        var target = profile.SmapiZipPath;
-        Directory.CreateDirectory(Path.GetDirectoryName(target));
-
-        if (!string.Equals(Path.GetFullPath(sourceZip), Path.GetFullPath(target),
-                StringComparison.OrdinalIgnoreCase))
+        if (profile == null) return;
+        try
         {
-            File.Copy(sourceZip, target, true);
+            if (File.Exists(profile.SmapiZipPath))
+                File.Delete(profile.SmapiZipPath);
         }
-
-        profile.SmapiVersion = string.IsNullOrEmpty(version) ? profile.SmapiVersion : version;
+        catch { }
+        profile.SmapiVersion = SMAPIInstaller.BuiltInVersion;
         SaveProfiles();
     }
+
+    public static void SaveProfilesSafe() => SaveProfiles();
 
     public static int CountMods(VersionProfile profile)
     {

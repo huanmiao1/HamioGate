@@ -39,6 +39,7 @@ internal class ModManagerPage : LinearLayout
     readonly ListView modListView;
     readonly ModListAdapter modAdapter;
     readonly TextView modFilterChip;
+
     readonly FrameLayout modEmptyState;
     readonly TextView modEmptyTitle;
     readonly TextView modEmptySub;
@@ -51,6 +52,8 @@ internal class ModManagerPage : LinearLayout
     readonly HashSet<string> expandedCollections = new(StringComparer.Ordinal);
     readonly List<string> order = new();
     string modQuery = "";
+    bool scanning;
+    bool refreshPending;
 
     // file mode
     readonly TextView pathText;
@@ -102,8 +105,8 @@ internal class ModManagerPage : LinearLayout
         modeBar = new SegmentedBar(activity, new[] { "列表", "文件" }, 42f, 14f);
         var modeAccent = UiKit.AccentDeep;
         modeBar.UseGlass(
-            Color.Argb(228, 240, 247, 244),
-            Color.Argb(120, modeAccent.R, modeAccent.G, modeAccent.B));
+            UiKit.FrostMode ? Color.Argb(135, 62, 124, 210) : Color.Argb(252, 255, 255, 255),
+            Color.Argb(130, modeAccent.R, modeAccent.G, modeAccent.B));
         var modeGlass = GlassSurfaces.Wrap(activity, modeBar, 21f, 0.07f);
         var modeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, UiKit.Dp(activity, 42));
         modeLp.TopMargin = UiKit.Dp(activity, 12);
@@ -119,9 +122,7 @@ internal class ModManagerPage : LinearLayout
         modListView.SetBackgroundColor(Color.Transparent);
         modListView.CacheColorHint = Color.Transparent;
         modListView.SetClipToPadding(false);
-        modListView.SetPadding(0, 0, 0, landscape
-            ? UiKit.Dp(activity, 12)
-            : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 82));
+        modListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
         modAdapter = new ModListAdapter(activity, this, visibleRows);
         modListView.Adapter = modAdapter;
 
@@ -294,9 +295,7 @@ internal class ModManagerPage : LinearLayout
         fileListView.SetBackgroundColor(Color.Transparent);
         fileListView.CacheColorHint = Color.Transparent;
         fileListView.SetClipToPadding(false);
-        fileListView.SetPadding(0, 0, 0, landscape
-            ? UiKit.Dp(activity, 12)
-            : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 82));
+        fileListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
         fileAdapter = new FileListAdapter(activity, this, fileEntries);
         fileListView.Adapter = fileAdapter;
         fileListView.ItemClick += (s, e) => OnFileRowClick(e.Position);
@@ -406,7 +405,7 @@ internal class ModManagerPage : LinearLayout
         else
         {
             var accentColor = UiKit.AccentDeep;
-            btn.Background = UiKit.RoundRect(activity,
+            btn.Background = UiKit.FrostMode ? FrostKit.RippleGlass(activity, 20f, 104) : UiKit.RoundRect(activity,
                 Android.Graphics.Color.Argb(42, 255, 255, 255), 20f,
                 Android.Graphics.Color.Argb(120, accentColor.R, accentColor.G, accentColor.B), 1f);
             row.AddView(btn, lp);
@@ -459,15 +458,22 @@ internal class ModManagerPage : LinearLayout
 
     public void RefreshMods()
     {
-        try
+        // 扫描期间又有人要求刷新（比如连续开关两个模组）就记一笔，扫完再补跑一次，
+        // 既不会阻塞 UI，也不会把后一次状态丢掉。
+        if (scanning)
         {
-            mods.Clear();
-            collections.Clear();
-            rootNodes.Clear();
-            Directory.CreateDirectory(ModTool.ModsDir);
-            ScanRootMods();
+            refreshPending = true;
+            return;
+        }
+        scanning = true;
 
-            order.Clear();
+        Task.Run(() =>
+        {
+            var result = new ModScanResult();
+            Directory.CreateDirectory(ModTool.ModsDir);
+            ScanRootMods(result);
+
+            var order = new List<string>();
             var orderFilePath = Path.Combine(ModTool.ModsDir, OrderFileName);
             if (File.Exists(orderFilePath))
                 order.AddRange(File.ReadAllLines(orderFilePath).Where(x => !string.IsNullOrWhiteSpace(x)));
@@ -475,11 +481,11 @@ internal class ModManagerPage : LinearLayout
             var ordered = new List<ModEntry>();
             foreach (var rel in order)
             {
-                var hit = mods.FirstOrDefault(m => m.RelPath == rel);
+                var hit = result.Mods.FirstOrDefault(m => m.RelPath == rel);
                 if (hit != null && ordered.Contains(hit) == false)
                     ordered.Add(hit);
             }
-            foreach (var m in mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var m in result.Mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase))
             {
                 if (ordered.Contains(m) == false)
                     ordered.Add(m);
@@ -488,22 +494,62 @@ internal class ModManagerPage : LinearLayout
             var orderIndex = new Dictionary<string, int>(StringComparer.Ordinal);
             for (var i = 0; i < ordered.Count; i++)
                 orderIndex[ordered[i].RelPath] = i;
-            SortNodes(rootNodes, orderIndex);
+            SortNodes(result.RootNodes, orderIndex);
+            result.Mods.Clear();
+            result.Mods.AddRange(ordered);
+            result.Order.AddRange(ordered.Select(m => m.RelPath));
 
-            mods.Clear();
-            mods.AddRange(ordered);
+            return result;
+        }).ContinueWith(task => activity.RunOnUiThread(() => ApplyScanResult(task)));
+    }
 
-            var enabledCount = mods.Count(m => m.Enabled);
-            modCountBadge.Text = $"{enabledCount}/{mods.Count}";
-            ApplyModFilter();
-        }
-        catch (Exception ex)
+    sealed class ModScanResult
+    {
+        public readonly List<ModEntry> Mods = new();
+        public readonly List<ModCollection> Collections = new();
+        public readonly List<ModNode> RootNodes = new();
+        public readonly List<string> Order = new();
+
+    }
+
+    void ApplyScanResult(Task<ModScanResult> task)
+    {
+        scanning = false;
+        if (activity.IsFinishing)
+            return;
+        if (task.IsFaulted)
         {
-            ErrorDialogTool.Show(ex, "模组列表刷新失败");
+            ErrorDialogTool.Show(task.Exception, "模组列表刷新失败");
+            if (refreshPending)
+            {
+                refreshPending = false;
+                RefreshMods();
+            }
+            return;
+        }
+
+        var result = task.Result;
+        mods.Clear();
+        mods.AddRange(result.Mods);
+        collections.Clear();
+        collections.AddRange(result.Collections);
+        rootNodes.Clear();
+        rootNodes.AddRange(result.RootNodes);
+        order.Clear();
+        order.AddRange(result.Order);
+
+        var enabledCount = mods.Count(m => m.Enabled);
+        modCountBadge.Text = $"{enabledCount}/{mods.Count}";
+        ApplyModFilter();
+
+        if (refreshPending)
+        {
+            refreshPending = false;
+            RefreshMods();
         }
     }
 
-    void ScanRootMods()
+    void ScanRootMods(ModScanResult result)
     {
         if (Directory.Exists(ModTool.ModsDir) == false)
             return;
@@ -511,8 +557,8 @@ internal class ModManagerPage : LinearLayout
         if (File.Exists(Path.Combine(ModTool.ModsDir, "manifest.json")))
         {
             var rootEntry = CreateModEntry(ModTool.ModsDir, false, null);
-            mods.Add(rootEntry);
-            rootNodes.Add(new ModNode { Mod = rootEntry });
+            result.Mods.Add(rootEntry);
+            result.RootNodes.Add(new ModNode { Mod = rootEntry });
             return;
         }
 
@@ -522,13 +568,13 @@ internal class ModManagerPage : LinearLayout
             if (ShouldSkipFolder(name))
                 continue;
 
-            var node = ScanModNode(child, IsDisabledFolderName(name), null);
+            var node = ScanModNode(child, IsDisabledFolderName(name), null, result);
             if (node != null)
-                rootNodes.Add(node);
+                result.RootNodes.Add(node);
         }
     }
 
-    ModNode ScanModNode(string dir, bool disabled, ModCollection parent)
+    ModNode ScanModNode(string dir, bool disabled, ModCollection parent, ModScanResult result)
     {
         if (Directory.Exists(dir) == false)
             return null;
@@ -538,7 +584,7 @@ internal class ModManagerPage : LinearLayout
             var entry = CreateModEntry(dir, disabled, parent);
             if (entry == null)
                 return null;
-            mods.Add(entry);
+            result.Mods.Add(entry);
             return new ModNode { Mod = entry };
         }
 
@@ -561,7 +607,7 @@ internal class ModManagerPage : LinearLayout
                 continue;
 
             var childDisabled = disabled || IsDisabledFolderName(name);
-            var childNode = ScanModNode(child, childDisabled, item);
+            var childNode = ScanModNode(child, childDisabled, item, result);
             if (childNode != null)
                 item.Children.Add(childNode);
         }
@@ -577,13 +623,14 @@ internal class ModManagerPage : LinearLayout
         if (item.AllMods.Count == 0)
             return null;
 
-        collections.Add(item);
+        result.Collections.Add(item);
         return new ModNode { Collection = item };
     }
 
     static bool ShouldSkipFolder(string name)
         => name.Equals(".git", StringComparison.OrdinalIgnoreCase) ||
-           name.Equals("__MACOSX", StringComparison.OrdinalIgnoreCase);
+           name.Equals("__MACOSX", StringComparison.OrdinalIgnoreCase) ||
+           name.StartsWith(".hg-", StringComparison.OrdinalIgnoreCase);
 
     void SortNodes(List<ModNode> nodes, Dictionary<string, int> orderIndex)
     {
@@ -658,6 +705,7 @@ internal class ModManagerPage : LinearLayout
         {
             modFilterChip.Text = LanguageManager.T("筛选");
             modFilterChip.SetTextColor(UiKit.TextGray);
+            modSummary.SetTextColor(UiKit.TextGray);
             modSummary.Text = collections.Count > 0
                 ? LanguageManager.T("当前版本独立运行 · 合集可一键禁用")
                 : LanguageManager.T("当前版本独立运行 · 开关即时生效");
@@ -765,11 +813,13 @@ internal class ModManagerPage : LinearLayout
     {
         string name = Path.GetFileName(dir);
         string version = "-";
+        string uniqueId = null;
         try
         {
             var manifest = JObject.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
             name = manifest["Name"]?.ToString() ?? name;
             version = manifest["Version"]?.ToString() ?? "-";
+            uniqueId = manifest["UniqueID"]?.ToString();
         }
         catch
         {
@@ -784,6 +834,7 @@ internal class ModManagerPage : LinearLayout
             Dir = dir,
             Name = name,
             Version = version,
+            UniqueID = uniqueId,
             Enabled = enabled,
             RelPath = GetRelative(dir),
             Collection = collection,
@@ -1445,14 +1496,52 @@ internal class ModManagerPage : LinearLayout
 
             var dest = destination ?? ModTool.ModsDir;
             Directory.CreateDirectory(dest);
-            using (var zip = ZipFile.OpenRead(pick.FullPath))
+            try
             {
-                await Task.Run(() => zip.ExtractToDirectory(dest, true));
+                var result = await ModZipImportService.ImportAsync(
+                    pick.FullPath, dest, default, Path.GetFileNameWithoutExtension(pick.FileName));
+                RefreshFileList();
+                RefreshMods();
+                ToastNotifyTool.Notify(LanguageManager.T("ZIP 导入完成"));
+                new HamioDialog.Builder(activity)
+                    .SetTitle("安装完成")
+                    .SetMessage(result.Message)
+                    .SetPositiveButton("好", (s, e) => { })
+                    .Create().Show();
+                FileTool.ClearCache();
             }
-            RefreshFileList();
-            RefreshMods();
-            ToastNotifyTool.Notify(LanguageManager.T("ZIP 已解压到：{0}", Path.GetRelativePath(ModTool.ModsDir, dest) == "." ? "/Mods" : Path.GetFileName(dest)));
-            FileTool.ClearCache();
+            catch (InvalidDataException ex) when (ex.Message.Contains("manifest.json"))
+            {
+                // 非标准模组压缩包（纯贴图/音效/配置合集等）给出确认后原样解压，不直接硬失败。
+                new HamioDialog.Builder(activity)
+                    .SetTitle("未检测到 manifest.json")
+                    .SetMessage("这个 ZIP 不是标准 SMAPI 模组包。如果里面装的是贴图、地图素材或配置合集，可以确认后原样解压到当前目录。\n\n仍要解压到「" +
+                                Path.GetFileName(dest.TrimEnd(Path.DirectorySeparatorChar)) + "」吗？")
+                    .SetNegativeButton("取消", (s, e) => { })
+                    .SetPositiveButton("原样解压", (s, e) =>
+                    {
+                        Task.Run(() =>
+                        {
+                            try
+                            {
+                                using var rawZip = ZipFile.OpenRead(pick.FullPath);
+                                rawZip.ExtractToDirectory(dest, true);
+                                activity.RunOnUiThread(() =>
+                                {
+                                    RefreshFileList();
+                                    RefreshMods();
+                                    ToastNotifyTool.Notify("已原样解压到目标目录");
+                                    FileTool.ClearCache();
+                                });
+                            }
+                            catch (Exception rawEx)
+                            {
+                                activity.RunOnUiThread(() => ErrorDialogTool.Show(rawEx, "解压失败"));
+                            }
+                        });
+                    })
+                    .Create().Show();
+            }
         }
         catch (Exception ex)
         {
@@ -1512,6 +1601,8 @@ internal class ModManagerPage : LinearLayout
         public string Dir;
         public string Name;
         public string Version;
+        public string UniqueID;
+
         public bool Enabled;
         public string RelPath;
         public ModCollection Collection;

@@ -26,6 +26,8 @@ internal sealed class HamioDialog : Dialog
     TextView messageView;
     ScrollView messageScroll;
     bool dismissing;
+    bool ownScrolling;
+    bool wideMode;
 
     public HamioDialog(Activity activity) : base(activity)
     {
@@ -38,9 +40,9 @@ internal sealed class HamioDialog : Dialog
         // iOS 弹窗：14 圆角、居中标题、正文 13pt，按钮是整行平铺的蓝色文字。
         root.SetPadding(UiKit.Dp(activity, 22), UiKit.Dp(activity, 22),
             UiKit.Dp(activity, 22), 0);
-        root.Background = UiKit.RoundRect(activity, UiKit.Surface, 20f, UiKit.Stroke);
+        root.Background = UiKit.RoundRect(activity, Color.Rgb(250, 253, 255), 24f, UiKit.Stroke);
         root.ClipToOutline = true;
-        root.Elevation = UiKit.Dp(activity, 14);
+        root.Elevation = UiKit.Dp(activity, 4);
 
         titleRow = new LinearLayout(activity);
         titleRow.Orientation = Orientation.Horizontal;
@@ -94,7 +96,7 @@ internal sealed class HamioDialog : Dialog
             GravityFlags.Center));
         base.SetContentView(shell);
         Window.SetBackgroundDrawable(new ColorDrawable(Color.Transparent));
-        Window.SetDimAmount(0.38f);
+        Window.SetDimAmount(0.16f);
         Window.SetGravity(GravityFlags.Center);
     }
 
@@ -159,12 +161,12 @@ internal sealed class HamioDialog : Dialog
     }
 
     public void AddButton(string text, Color color, bool filled,
-        Action<DialogInterface, int> click)
+        Action<DialogInterface, int> click, bool dismissAfter = true)
     {
         var button = UiKit.Text(activity, LanguageManager.Translate(text ?? ""), 16f,
             filled && color.ToArgb() == UiKit.TextGray.ToArgb() ? UiKit.AccentDeep : color, true);
         button.Gravity = GravityFlags.Center;
-        button.SetPadding(UiKit.Dp(activity, 6), 0, UiKit.Dp(activity, 6), 0);
+        button.SetPadding(UiKit.Dp(activity, 4), 0, UiKit.Dp(activity, 4), 0);
         button.Background = UiKit.Ripple(activity, Color.Transparent, 0f,
             Color.Argb(14, 0, 0, 0));
         button.Clickable = true;
@@ -173,9 +175,25 @@ internal sealed class HamioDialog : Dialog
         buttonRow.AddView(button, lp);
         button.Click += (s, e) =>
         {
-            click?.Invoke(null, 0);
-            Dismiss();
+            try
+            {
+                click?.Invoke(null, 0);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[HamioDialog] button click failed: " + ex);
+            }
+            finally
+            {
+                if (dismissAfter)
+                    Dismiss();
+            }
         };
+    }
+
+    public void SetWideMode(bool wide)
+    {
+        wideMode = wide;
     }
 
     /// <summary>
@@ -183,6 +201,7 @@ internal sealed class HamioDialog : Dialog
     /// </summary>
     public void UseOwnScrolling()
     {
+        ownScrolling = true;
         bodyScroll.Enabled = false;
         bodyScroll.MaxHeight = 0;
         bodyScroll.VerticalScrollBarEnabled = false;
@@ -208,14 +227,21 @@ internal sealed class HamioDialog : Dialog
 
     public override void Show()
     {
+        PrepareButtons();
         var screenHeight = activity.Resources.DisplayMetrics.HeightPixels;
+        var screenWidth = activity.Resources.DisplayMetrics.WidthPixels;
         var landscape = UiKit.IsLandscape(activity);
         // 横屏给标题、按钮留出更多空间，内容区在超出时内部滚动
-        bodyScroll.MaxHeight = (int)(screenHeight * (landscape ? 0.52f : 0.58f));
+        bodyScroll.MaxHeight = ownScrolling
+            ? 0
+            : (int)(screenHeight * (landscape ? 0.6f : 0.62f));
 
         base.Show();
-        var width = Math.Min(activity.Resources.DisplayMetrics.WidthPixels - UiKit.Dp(activity, 32),
-            UiKit.Dp(activity, 420));
+        var maxCardWidth = wideMode
+            ? (landscape ? 700 : 520)
+            : 420;
+        var width = Math.Min(screenWidth - UiKit.Dp(activity, 32),
+            UiKit.Dp(activity, maxCardWidth));
         var cardLp = (FrameLayout.LayoutParams)root.LayoutParameters;
         cardLp.Width = Math.Max(UiKit.Dp(activity, 280), width);
         cardLp.Height = ViewGroup.LayoutParams.WrapContent;
@@ -255,7 +281,7 @@ internal sealed class HamioDialog : Dialog
         });
     }
 
-    sealed class MaxHeightScrollView : ScrollView
+    internal sealed class MaxHeightScrollView : ScrollView
     {
         int maxHeight;
 

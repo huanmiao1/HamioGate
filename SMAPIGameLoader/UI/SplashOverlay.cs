@@ -1,7 +1,6 @@
 using Android.App;
 using Android.Content;
 using Android.Graphics;
-using Android.Graphics.Drawables;
 using Android.Views;
 using Android.Views.Animations;
 using Android.Widget;
@@ -10,17 +9,17 @@ using System;
 namespace SMAPIGameLoader.UI;
 
 /// <summary>
-///     HamioGate 冷启动开屏。液态玻璃开启时，背景是当前主题/自定义壁纸的高清模糊层，
-///     品牌内容直接浮在整屏玻璃上，不再画带边界的玻璃卡；关闭时保持白色简洁卡。
-///     动画分背景、卡片、图标、文字、光带五层错开入场，停留后整体轻抬淡出。
+/// MiuShell 清爽开屏：柔光画布 + 向日葵图标 + HamioGate 字标淡入放大，停留约 0.9 秒淡出。
+/// 每个进程只自动播放一次，主题/语言 Recreate 不会重复弹开屏。
+/// 同时提供点击「进入游戏」后的「正在进入星露谷物语…」浮现遮罩。
 /// </summary>
 internal static class SplashOverlay
 {
-    const string Wordmark = "HamioGate";
-
     static bool shownThisProcess;
+    static FrameLayout activeOverlay;
+    internal static bool IsShowing => activeOverlay != null;
 
-    public static void ShowOnce(Activity activity, ViewGroup root)
+    public static void ShowOnce(Activity activity, ViewGroup root, Action onClosed = null)
     {
         if (shownThisProcess || activity == null || root == null)
             return;
@@ -28,393 +27,190 @@ internal static class SplashOverlay
             return;
 
         shownThisProcess = true;
-        Show(activity, root);
+        var overlay = BuildOverlay(activity, out var content, showLaunchingText: false);
+        activeOverlay = overlay;
+        root.AddView(overlay, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        overlay.Elevation = UiKit.Dp(activity, 100);
+
+        AnimateBrandIn(content);
+        var close = DebounceClose(overlay, 260, onClosed);
+        var handler = new Android.OS.Handler(Android.OS.Looper.MainLooper);
+        handler.PostDelayed(() => close(), 980);
+        overlay.Click += (s, e) => close();
     }
 
-    static void Show(Activity activity, ViewGroup root)
+    /// <summary>点击「进入游戏」：显示 MiuShell 同款启动浮现遮罩，280ms 后触发真正启动流程。</summary>
+    public static void ShowLaunching(Activity activity, Action onStartGame)
     {
-        var glass = ThemeManager.LiquidGlassEnabled;
+        if (activity == null || activity.IsFinishing || activity.IsDestroyed)
+        {
+            onStartGame?.Invoke();
+            return;
+        }
+
+        if (activeOverlay != null)
+        {
+            try { (activeOverlay.Parent as ViewGroup)?.RemoveView(activeOverlay); } catch { }
+            activeOverlay = null;
+        }
+
+        var root = activity.Window?.DecorView as ViewGroup;
+        if (root == null)
+        {
+            onStartGame?.Invoke();
+            return;
+        }
+
+        var overlay = BuildOverlay(activity, out var content, showLaunchingText: true);
+        activeOverlay = overlay;
+        root.AddView(overlay, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        overlay.Elevation = UiKit.Dp(activity, 120);
+
+        AnimateBrandIn(content);
+        bool closed = false;
+        bool started = false;
+        var handler = new Android.OS.Handler(Android.OS.Looper.MainLooper);
+
+        Action close = () =>
+        {
+            if (closed) return;
+            closed = true;
+            try
+            {
+                if (activeOverlay == overlay) activeOverlay = null;
+                overlay.Animate().Alpha(0f).SetDuration(220).WithEndAction(new JavaActionRunnable(() =>
+                {
+                    try { (overlay.Parent as ViewGroup)?.RemoveView(overlay); } catch { }
+                })).Start();
+            }
+            catch { }
+        };
+
+        overlay.Click += (s, e) => close();
+
+        handler.PostDelayed(() =>
+        {
+            if (started) return;
+            started = true;
+            try { onStartGame?.Invoke(); }
+            catch (Exception ex) { Console.WriteLine("launch callback err: " + ex); }
+        }, 280);
+
+        handler.PostDelayed(() => close(), 1150);
+    }
+
+    static Action DebounceClose(FrameLayout overlay, int durationMs, Action onClosed = null)
+    {
+        bool done = false;
+        void NotifyClosed()
+        {
+            try { onClosed?.Invoke(); }
+            catch (Exception ex) { Console.WriteLine("splash onClosed err: " + ex); }
+        }
+        return () =>
+        {
+            if (done) return;
+            done = true;
+            try
+            {
+                overlay.Animate().Alpha(0f).SetDuration(durationMs).WithEndAction(new JavaActionRunnable(() =>
+                {
+                    if (ReferenceEquals(activeOverlay, overlay)) activeOverlay = null;
+                    try { (overlay.Parent as ViewGroup)?.RemoveView(overlay); } catch { }
+                    NotifyClosed();
+                })).Start();
+            }
+            catch
+            {
+                if (ReferenceEquals(activeOverlay, overlay)) activeOverlay = null;
+                try { (overlay.Parent as ViewGroup)?.RemoveView(overlay); } catch { }
+                NotifyClosed();
+            }
+        };
+    }
+
+    static void AnimateBrandIn(View content)
+    {
+        var ease = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+        content.Alpha = 0f;
+        content.ScaleX = 0.95f;
+        content.ScaleY = 0.95f;
+        content.TranslationY = UiKit.Dp(content.Context, 10f);
+        content.Animate().Alpha(1f).ScaleX(1f).ScaleY(1f).TranslationY(0f)
+            .SetDuration(400).SetInterpolator(ease).Start();
+    }
+
+    static FrameLayout BuildOverlay(Activity activity, out LinearLayout content, bool showLaunchingText)
+    {
         var overlay = new FrameLayout(activity)
         {
             Clickable = true,
             Focusable = true,
             ContentDescription = "HamioGate",
-            // 必须高过底部导航的 elevation；否则开屏遮罩会被导航条顶出来。
-            Elevation = UiKit.Dp(activity, 100)
+            Background = new FrostWallpaperDrawable(activity, false)
         };
 
-        View backdrop = null;
-        if (glass)
+        content = new LinearLayout(activity)
         {
-            LiquidBackdrop.Ensure(activity);
-            backdrop = new SplashBackdropView(activity);
-            backdrop.Alpha = 0f;
-            overlay.AddView(backdrop, Full());
-
-            // 很轻的一层白雾，让品牌卡外的壁纸不抢文字，同时保留背景层次。
-            var scrim = new View(activity);
-            scrim.Background = new GradientDrawable(
-                GradientDrawable.Orientation.TopBottom,
-                new[]
-                {
-                    Color.Argb(20, 255, 255, 255).ToArgb(),
-                    Color.Argb(46, 255, 255, 255).ToArgb(),
-                    Color.Argb(16, 20, 32, 26).ToArgb()
-                });
-            overlay.AddView(scrim, Full());
-        }
-        else
-        {
-            overlay.Background = new GradientDrawable(
-                GradientDrawable.Orientation.TopBottom,
-                new[]
-                {
-                    Color.White.ToArgb(),
-                    UiKit.Bg.ToArgb(),
-                    UiKit.SurfaceSoft.ToArgb()
-                });
-            // 不开液态玻璃时也给它一点空气感：两团很淡的蓝色光晕，
-            // 比整屏纯色更耐看，又不会抢走中间的白色品牌卡。
-            AddGlow(activity, overlay, Color.Argb(12, 116, 188, 255),
-                300f, GravityFlags.Top | GravityFlags.Right, 74f, -96f);
-            AddGlow(activity, overlay, Color.Argb(9, 116, 188, 255),
-                240f, GravityFlags.Bottom | GravityFlags.Left, -72f, 110f);
-        }
-
-        // 品牌卡：玻璃开关打开时用真正的采样玻璃，关闭时用白色圆角卡。
-        FrameLayout card;
-        LinearLayout content;
-        if (glass)
-        {
-            // 液态玻璃只铺满背景，不再用一张带边界的玻璃卡把内容圈起来：
-            // 透明内容层直接浮在整屏模糊壁纸上，用户看到的是一整块背景玻璃。
-            card = new FrameLayout(activity);
-            card.Background = null;
-            card.Elevation = 0;
-            content = new LinearLayout(activity) { Orientation = Orientation.Vertical };
-            content.SetPadding(UiKit.Dp(activity, 26), UiKit.Dp(activity, 22),
-                UiKit.Dp(activity, 26), UiKit.Dp(activity, 22));
-            card.AddView(content, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        }
-        else
-        {
-            card = new FrameLayout(activity);
-            card.Background = UiKit.RoundRect(activity, Color.White, 28f, UiKit.Stroke, 1f);
-            card.Elevation = UiKit.Dp(activity, 12);
-            content = new LinearLayout(activity) { Orientation = Orientation.Vertical };
-            content.SetPadding(UiKit.Dp(activity, 24), UiKit.Dp(activity, 20),
-                UiKit.Dp(activity, 24), UiKit.Dp(activity, 20));
-            card.AddView(content, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        }
-
+            Orientation = Orientation.Vertical
+        };
         content.SetGravity(GravityFlags.CenterHorizontal);
-        if (!glass)
+
+        // 向日葵图标盒 80x80 圆角 18 白底细边
+        int boxSize = UiKit.Dp(activity, showLaunchingText ? 72f : 80f);
+        var box = new FrameLayout(activity);
+        box.Background = UiKit.RoundRect(activity, Color.White,
+            showLaunchingText ? 16f : 18f, Color.Rgb(216, 229, 242), 1f);
+        var icon = new ImageView(activity)
         {
-            card.ClipToOutline = true;
-            card.OutlineProvider = new RoundedOutline(28f);
-        }
-        card.Alpha = 0f;
-        card.TranslationY = UiKit.Dp(activity, 20);
-        card.ScaleX = 0.96f;
-        card.ScaleY = card.ScaleX;
-
-        var tile = new FrameLayout(activity);
-        var tileSize = glass ? 78f : 68f;
-        var iconSize = glass ? 54f : 46f;
-        tile.Background = UiKit.RoundRect(activity,
-            glass ? Color.Argb(34, 255, 255, 255) : UiKit.SurfaceSoft,
-            glass ? 20f : 18f,
-            glass ? Color.Argb(88, 255, 255, 255) : UiKit.Stroke, 1f);
-        tile.SetPadding(UiKit.Dp(activity, 10), UiKit.Dp(activity, 10),
-            UiKit.Dp(activity, 10), UiKit.Dp(activity, 10));
-
-        var icon = new ImageView(activity);
-        var iconId = activity.Resources.GetIdentifier("icon", "drawable", activity.PackageName);
-        if (iconId == 0)
-            iconId = activity.Resources.GetIdentifier("Icon", "drawable", activity.PackageName);
-        if (iconId != 0)
-            icon.SetImageResource(iconId);
-        icon.SetScaleType(ImageView.ScaleType.CenterInside);
-        tile.AddView(icon, new FrameLayout.LayoutParams(
-            UiKit.Dp(activity, iconSize), UiKit.Dp(activity, iconSize), GravityFlags.Center));
-
-        var tileLp = new LinearLayout.LayoutParams(
-            UiKit.Dp(activity, tileSize), UiKit.Dp(activity, tileSize));
-        tileLp.Gravity = GravityFlags.CenterHorizontal;
-        content.AddView(tile, tileLp);
-
-        var brand = UiKit.Text(activity, Wordmark, glass ? 31f : 29f,
-            UiKit.TextMain, true);
-        brand.Gravity = GravityFlags.CenterHorizontal;
-        brand.SetSingleLine(true);
-        brand.LetterSpacing = 0.01f;
-        brand.SetPadding(0, UiKit.Dp(activity, 12), 0, 0);
-        var brandLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
-        brandLp.Gravity = GravityFlags.CenterHorizontal;
-        content.AddView(brand, brandLp);
-
-        var subtitle = UiKit.Text(activity, LanguageManager.T("SMAPI 启动器"), 10.5f,
-            UiKit.TextGray, true);
-        subtitle.Gravity = GravityFlags.CenterHorizontal;
-        subtitle.LetterSpacing = 0.12f;
-        subtitle.SetPadding(0, UiKit.Dp(activity, 3), 0, 0);
-        content.AddView(subtitle);
-
-        var dots = new LinearLayout(activity)
-        {
-            Orientation = Orientation.Horizontal
         };
-        dots.SetGravity(GravityFlags.Center);
-        var dotLp = new LinearLayout.LayoutParams(
-            UiKit.Dp(activity, 5), UiKit.Dp(activity, 5));
-        dotLp.LeftMargin = UiKit.Dp(activity, 3);
-        dotLp.RightMargin = UiKit.Dp(activity, 3);
-        for (var i = 0; i < 3; i++)
-        {
-            var dot = new View(activity);
-            dot.Background = UiKit.RoundRect(activity, UiKit.Accent, 3f);
-            dot.Alpha = 0.24f;
-            dots.AddView(dot, new LinearLayout.LayoutParams(dotLp));
-            var pulse = new AlphaAnimation(0.24f, 1f)
-            {
-                Duration = 520,
-                StartOffset = i * 150,
-                RepeatCount = -1,
-                RepeatMode = RepeatMode.Reverse
-            };
-            dot.StartAnimation(pulse);
-        }
-        var dotsLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WrapContent, UiKit.Dp(activity, 18));
-        dotsLp.Gravity = GravityFlags.CenterHorizontal;
-        dotsLp.TopMargin = UiKit.Dp(activity, 12);
-        content.AddView(dots, dotsLp);
+        icon.SetScaleType(Android.Widget.ImageView.ScaleType.CenterInside);
+        icon.SetImageResource(Resource.Drawable.Icon);
+        int pad = UiKit.Dp(activity, 7f);
+        icon.SetPadding(pad, pad, pad, pad);
+        box.AddView(icon, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
 
-        var line = new View(activity);
-        line.Background = UiKit.RoundRect(activity, UiKit.Accent, 2f);
-        var lineLp = new LinearLayout.LayoutParams(
-            UiKit.Dp(activity, 34), UiKit.Dp(activity, 2));
-        lineLp.Gravity = GravityFlags.CenterHorizontal;
-        lineLp.TopMargin = UiKit.Dp(activity, 14);
-        content.AddView(line, lineLp);
-        line.ScaleX = 0f;
+        content.AddView(box, new LinearLayout.LayoutParams(boxSize, boxSize));
 
-        // 液态玻璃保持整屏铺开；关闭玻璃时收成一张真正有边界的卡片，
-        // 不再贴着屏幕左右边缘，也不在底部留一大块空白色。
-        FrameLayout.LayoutParams cardLp;
-        if (glass)
-        {
-            cardLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
-            cardLp.Gravity = GravityFlags.Center;
-        }
-        else
-        {
-            var width = Math.Min(
-                activity.Resources.DisplayMetrics.WidthPixels - UiKit.Dp(activity, 56),
-                UiKit.Dp(activity, 360));
-            cardLp = new FrameLayout.LayoutParams(
-                Math.Max(UiKit.Dp(activity, 260), width),
-                ViewGroup.LayoutParams.WrapContent);
-            cardLp.Gravity = GravityFlags.Center;
-        }
-        overlay.AddView(card, cardLp);
+        var name = UiKit.Text(activity, "HamioGate", showLaunchingText ? 30f : 34f, UiKit.TextMain, true);
+        name.Typeface = Typeface.DefaultBold;
+        name.Gravity = GravityFlags.Center;
+        name.LetterSpacing = 0.01f;
+        var nameLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
+        nameLp.TopMargin = UiKit.Dp(activity, showLaunchingText ? 18f : 22f);
+        content.AddView(name, nameLp);
 
-        root.AddView(overlay, Full());
-        overlay.Post(() => Animate(activity, root, overlay, card, backdrop,
-            tile, brand, subtitle, dots, line, glass));
+        var sub = UiKit.Text(activity, "STARDEW VALLEY · SMAPI NRT 4.5.2.6", 9.5f, UiKit.TextMuted, true);
+        sub.Gravity = GravityFlags.Center;
+        sub.LetterSpacing = 0.16f;
+        var subLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
+        subLp.TopMargin = UiKit.Dp(activity, 9f);
+        content.AddView(sub, subLp);
+
+        if (showLaunchingText)
+        {
+            var status = UiKit.Text(activity, LanguageManager.T("正在进入星露谷物语…"), 12.5f, UiKit.Accent, true);
+            status.Gravity = GravityFlags.Center;
+            var stLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
+            stLp.TopMargin = UiKit.Dp(activity, 18f);
+            content.AddView(status, stLp);
+        }
+
+        overlay.AddView(content, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
+        return overlay;
     }
 
-    static void Animate(Activity activity, ViewGroup root, FrameLayout overlay,
-        FrameLayout card, View backdrop, View tile, View brand, View subtitle,
-        View dots, View line, bool glass)
+    sealed class JavaActionRunnable : Java.Lang.Object, Java.Lang.IRunnable
     {
-        if (!overlay.IsAttachedToWindow || activity.IsFinishing || activity.IsDestroyed)
-        {
-            Remove(root, overlay);
-            return;
-        }
-
-        var easeOut = new PathInterpolator(0.2f, 0f, 0f, 1f);
-
-        if (backdrop != null)
-        {
-            // 玻璃开屏的背景从第一帧就铺满，避免遮罩透明时底部导航从缝隙里露出来；
-            // 只让卡片和图标做和非玻璃版一致的入场动画。
-            backdrop.Alpha = 1f;
-            backdrop.ScaleX = 1.06f;
-            backdrop.ScaleY = 1.06f;
-            backdrop.Animate()
-                .ScaleX(1f)
-                .ScaleY(1f)
-                .SetDuration(680)
-                .SetInterpolator(easeOut)
-                .Start();
-        }
-
-        // 液态玻璃和非液态玻璃共用同一套入场节奏；玻璃只换材质，不换动画性格。
-        card.Animate()
-            .Alpha(1f)
-            .TranslationY(0f)
-            .ScaleX(1f)
-            .ScaleY(1f)
-            .SetDuration(680)
-            .SetInterpolator(new OvershootInterpolator(0.58f))
-            .SetStartDelay(40)
-            .Start();
-
-        tile.Alpha = 0f;
-        tile.ScaleX = 0.80f;
-        tile.ScaleY = tile.ScaleX;
-        tile.Rotation = -7f;
-        tile.Animate()
-            .Alpha(1f)
-            .ScaleX(1f)
-            .ScaleY(1f)
-            .Rotation(0f)
-            .SetDuration(620)
-            .SetInterpolator(new OvershootInterpolator(0.86f))
-            .SetStartDelay(150)
-            .Start();
-
-        brand.Alpha = 0f;
-        brand.TranslationY = UiKit.Dp(activity, 8);
-        brand.Animate()
-            .Alpha(1f)
-            .TranslationY(0f)
-            .SetDuration(500)
-            .SetInterpolator(easeOut)
-            .SetStartDelay(280)
-            .Start();
-
-        subtitle.Alpha = 0f;
-        subtitle.TranslationY = UiKit.Dp(activity, 6);
-        subtitle.Animate()
-            .Alpha(1f)
-            .TranslationY(0f)
-            .SetDuration(420)
-            .SetInterpolator(easeOut)
-            .SetStartDelay(420)
-            .Start();
-
-        dots.Alpha = 0f;
-        dots.TranslationY = UiKit.Dp(activity, 4);
-        dots.Animate()
-            .Alpha(1f)
-            .TranslationY(0f)
-            .SetDuration(420)
-            .SetInterpolator(easeOut)
-            .SetStartDelay(500)
-            .Start();
-
-        line.Animate()
-            .ScaleX(1f)
-            .SetDuration(460)
-            .SetInterpolator(easeOut)
-            .SetStartDelay(430)
-            .Start();
-
-        // 让品牌停一下；随后卡片轻抬、背景一起淡出。
-        overlay.PostDelayed(new Java.Lang.Runnable(() =>
-        {
-            if (!overlay.IsAttachedToWindow)
-                return;
-
-            card.Animate()
-                .Alpha(0f)
-                .TranslationY(-UiKit.Dp(activity, 14))
-                .ScaleX(1.01f)
-                .ScaleY(1.01f)
-                .SetDuration(360)
-                .SetInterpolator(new PathInterpolator(0.4f, 0f, 1f, 1f))
-                .Start();
-
-            overlay.Animate()
-                .Alpha(0f)
-                .SetDuration(380)
-                .SetStartDelay(60)
-                .SetInterpolator(new PathInterpolator(0.4f, 0f, 1f, 1f))
-                .WithEndAction(new Java.Lang.Runnable(() =>
-                {
-                    dots.ClearAnimation();
-                    Remove(root, overlay);
-                }))
-                .Start();
-        }), 1820);
-    }
-
-    static void AddGlow(Activity activity, FrameLayout overlay, Color color,
-        float sizeDp, GravityFlags gravity, float dxDp, float dyDp)
-    {
-        var glow = new View(activity);
-        var shape = new GradientDrawable();
-        shape.SetCornerRadius(UiKit.Dp(activity, sizeDp / 2f));
-        shape.SetColor(color);
-        glow.Background = shape;
-        var lp = new FrameLayout.LayoutParams(
-            UiKit.Dp(activity, sizeDp), UiKit.Dp(activity, sizeDp), gravity);
-        glow.TranslationX = UiKit.Dp(activity, dxDp);
-        glow.TranslationY = UiKit.Dp(activity, dyDp);
-        overlay.AddView(glow, lp);
-    }
-
-    static FrameLayout.LayoutParams Full()
-        => new(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
-
-    static void Remove(ViewGroup root, View overlay)
-    {
-        if (root == null || overlay == null)
-            return;
-        if (overlay.Parent is ViewGroup parent)
-            parent.RemoveView(overlay);
-    }
-
-    sealed class RoundedOutline : ViewOutlineProvider
-    {
-        readonly float radiusDp;
-
-        public RoundedOutline(float radiusDp) => this.radiusDp = radiusDp;
-
-        public override void GetOutline(View view, Outline outline)
-        {
-            if (view.Width <= 0 || view.Height <= 0)
-                return;
-            outline.SetRoundRect(0, 0, view.Width, view.Height,
-                UiKit.Dp(view.Context, radiusDp));
-        }
-    }
-
-    sealed class SplashBackdropView : View
-    {
-        readonly Bitmap bitmap;
-
-        public SplashBackdropView(Context context) : base(context)
-        {
-            bitmap = LiquidBackdrop.BlurBitmap;
-            SetWillNotDraw(false);
-        }
-
-        protected override void OnDraw(Canvas canvas)
-        {
-            base.OnDraw(canvas);
-            if (bitmap == null || bitmap.IsRecycled || Width <= 0 || Height <= 0)
-            {
-                canvas.DrawColor(UiKit.Bg);
-                return;
-            }
-
-            // 中心裁切铺满，避免拉伸壁纸；和玻璃采样保持同一张底图。
-            var scale = Math.Max(Width / (float)bitmap.Width, Height / (float)bitmap.Height);
-            var drawW = bitmap.Width * scale;
-            var drawH = bitmap.Height * scale;
-            var left = (Width - drawW) * 0.5f;
-            var top = (Height - drawH) * 0.5f;
-            using var paint = new Paint(PaintFlags.FilterBitmap) { FilterBitmap = true };
-            canvas.DrawBitmap(bitmap, null,
-                new RectF(left, top, left + drawW, top + drawH), paint);
-        }
+        readonly Action action;
+        public JavaActionRunnable(Action action) { this.action = action; }
+        public void Run() => action?.Invoke();
     }
 }

@@ -30,12 +30,18 @@ internal static class FpsSettings
     const string KeySize = "size";
     const string KeyOpacity = "opacity";
     const string KeyColor = "color";
+    const string KeyFrameLimit = "frame_limit";
 
     public static bool Enabled { get; set; } = true;
     public static FpsCorner Corner { get; set; } = FpsCorner.TopLeft;
     public static float Size { get; set; } = 12f;
     public static float Opacity { get; set; } = 1f;
     public static int ColorArgb { get; set; } = unchecked((int)0xFFFFFFFF);
+    /// <summary>锁帧目标。0 表示不锁，1-60 表示把游戏循环固定到该帧率。</summary>
+    public static int FrameLimit { get; set; } = 0;
+
+    /// <summary>游戏内浮层状态变更回调（由 GameEdgeDrawer 订阅）。</summary>
+    public static Action OverlayRefreshRequested;
 
     public static void Load(Context context)
     {
@@ -50,6 +56,7 @@ internal static class FpsSettings
             Opacity = Math.Clamp(prefs?.GetFloat(KeyOpacity, 1f) ?? 1f, 0.2f, 1f);
             ColorArgb = prefs?.GetInt(KeyColor, unchecked((int)0xFFFFFFFF))
                         ?? unchecked((int)0xFFFFFFFF);
+            FrameLimit = Math.Clamp(prefs?.GetInt(KeyFrameLimit, 0) ?? 0, 0, 60);
         }
         catch
         {
@@ -69,6 +76,7 @@ internal static class FpsSettings
                 .PutFloat(KeySize, Size)
                 .PutFloat(KeyOpacity, Opacity)
                 .PutInt(KeyColor, ColorArgb)
+                .PutInt(KeyFrameLimit, FrameLimit)
                 .Apply();
         }
         catch
@@ -85,35 +93,49 @@ internal static class FpsSettings
     };
 }
 
-internal sealed class FpsMeterView : TextView, Choreographer.IFrameCallback
+/// <summary>
+/// 轻量自绘帧率浮层：不再用 TextView，避免每秒两次文本变更触发 measure/layout，
+/// 游戏里只重绘这一小块区域，尺寸固定不抖动。
+/// </summary>
+internal sealed class FpsMeterView : View
 {
     bool _running;
-    long _windowStartNanos;
-    int _frames;
-    int _lastFps;
+    string _label = "-- FPS";
+    readonly Handler _handler;
+    Java.Lang.Runnable _tick;
+
+    readonly Paint _textPaint;
+    readonly int _padH;
+    readonly int _padV;
+    float _sampleWidth;
 
     public FpsMeterView(Context context) : base(context)
     {
-        SetIncludeFontPadding(false);
-        Gravity = GravityFlags.Center;
         Clickable = false;
         Focusable = false;
         ImportantForAccessibility = ImportantForAccessibility.No;
-        Typeface = Typeface.Create(Typeface.Monospace, TypefaceStyle.Bold);
-        SetShadowLayer(Dp(3), 0, Dp(1), Color.Argb(190, 0, 0, 0));
+        _textPaint = new Paint(PaintFlags.AntiAlias);
+        _textPaint.SetTypeface(Typeface.Create(Typeface.Monospace, TypefaceStyle.Bold));
+        _textPaint.TextAlign = Paint.Align.Left;
+        _padH = Dp(6);
+        _padV = Dp(2);
+        _handler = new Handler(Looper.MainLooper);
+        _tick = new Java.Lang.Runnable(TickOnce);
         ApplySettings();
     }
 
     public void ApplySettings()
     {
-        TextSize = FpsSettings.Size;
+        _textPaint.TextSize = FpsSettings.Size * Resources.DisplayMetrics.ScaledDensity;
         var argb = FpsSettings.ColorArgb;
         var alpha = (int)Math.Round(255 * FpsSettings.Opacity);
-        SetTextColor(Color.Argb(alpha, (argb >> 16) & 0xff,
-            (argb >> 8) & 0xff, argb & 0xff));
+        _textPaint.Color = Color.Argb(alpha, (argb >> 16) & 0xff,
+            (argb >> 8) & 0xff, argb & 0xff);
         // 阴影跟着透明度一起变淡，低不透明度时不会留下一圈黑边。
-        SetShadowLayer(Dp(3), 0, Dp(1),
+        _textPaint.SetShadowLayer(Dp(3), 0, Dp(1),
             Color.Argb((int)Math.Round(185 * FpsSettings.Opacity), 0, 0, 0));
+        // 固定按最宽的 "888 FPS" 预留，帧数变化时不会触发重新布局。
+        _sampleWidth = _textPaint.MeasureText("888 FPS");
 
         var lp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
@@ -128,40 +150,55 @@ internal sealed class FpsMeterView : TextView, Choreographer.IFrameCallback
         };
         LayoutParameters = lp;
         RequestLayout();
+        Invalidate();
+    }
+
+    protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
+    {
+        var fm = _textPaint.GetFontMetrics();
+        var width = (int)Math.Ceiling(_sampleWidth) + _padH * 2;
+        var height = (int)Math.Ceiling(fm.Descent - fm.Ascent) + _padV * 2;
+        SetMeasuredDimension(ResolveSize(width, widthMeasureSpec),
+            ResolveSize(height, heightMeasureSpec));
+    }
+
+    protected override void OnDraw(Android.Graphics.Canvas canvas)
+    {
+        base.OnDraw(canvas);
+        var fm = _textPaint.GetFontMetrics();
+        canvas.DrawText(_label, _padH, _padV - fm.Ascent, _textPaint);
     }
 
     public void Start()
     {
         if (_running) return;
         _running = true;
-        _windowStartNanos = 0;
-        _frames = 0;
-        _lastFps = 0;
-        Text = "-- FPS";
-        Choreographer.Instance.PostFrameCallback(this);
+        FrameStats.ResetBaseline();
+        _label = "-- FPS";
+        Invalidate();
+        _handler?.PostDelayed(_tick, 1000);
     }
 
     public void Stop()
     {
         _running = false;
+        try { if (_tick != null) _handler?.RemoveCallbacks(_tick); } catch { }
     }
 
-    public void DoFrame(long frameTimeNanos)
+    void TickOnce()
     {
         if (!_running) return;
-        if (_windowStartNanos == 0)
-            _windowStartNanos = frameTimeNanos;
-
-        _frames++;
-        var elapsed = (frameTimeNanos - _windowStartNanos) / 1_000_000_000d;
-        if (elapsed >= 0.5d)
+        var fps = FrameStats.SampleFps();
+        if (fps.HasValue)
         {
-            _lastFps = (int)Math.Round(_frames / elapsed);
-            _frames = 0;
-            _windowStartNanos = frameTimeNanos;
-            Text = _lastFps + " FPS";
+            var next = fps.Value + " FPS";
+            if (next != _label)
+            {
+                _label = next;
+                Invalidate();
+            }
         }
-        Choreographer.Instance.PostFrameCallback(this);
+        _handler?.PostDelayed(_tick, 1000);
     }
 
     protected override void OnDetachedFromWindow()
@@ -171,6 +208,179 @@ internal sealed class FpsMeterView : TextView, Choreographer.IFrameCallback
     }
 
     int Dp(float value) => (int)Math.Round(value * Resources.DisplayMetrics.Density);
+}
+
+/// <summary>
+/// 帧率锁：直接改 MonoGame 游戏循环的固定步长。
+/// 0 = 不锁（恢复自由步进），1-60 = 把 Update/Draw 固定到该帧率。
+/// </summary>
+internal static class FrameLimiter
+{
+    static object capturedGame;
+    static bool? originalFixed;
+    static TimeSpan? originalTarget;
+
+    public static void Apply()
+    {
+        try
+        {
+            var game = StardewValley.Game1.game1;
+            if (game == null)
+                return;
+            Apply(game, FpsSettings.FrameLimit);
+        }
+        catch
+        {
+            // 游戏还没起来的时候忽略，等下一次回调再试。
+        }
+    }
+
+    // 编译期引用的 Game1 是桩程序集，不能直接当 XNA Game 用；运行时走反射最稳。
+    public static void Apply(object game, int fps)
+    {
+        if (game == null)
+            return;
+
+        try
+        {
+            var type = game.GetType();
+            var fixedProp = type.GetProperty("IsFixedTimeStep");
+            var elapsedProp = type.GetProperty("TargetElapsedTime");
+            if (fixedProp == null || elapsedProp == null)
+                return;
+
+            if (!ReferenceEquals(capturedGame, game))
+            {
+                capturedGame = game;
+                try
+                {
+                    originalFixed = (bool)fixedProp.GetValue(game);
+                    originalTarget = (TimeSpan)elapsedProp.GetValue(game);
+                }
+                catch
+                {
+                    originalFixed = true;
+                    originalTarget = TimeSpan.FromSeconds(1.0 / 60.0);
+                }
+            }
+
+            if (fps <= 0)
+            {
+                // 0 = 恢复游戏原始时间步长（不要设 IsFixedTimeStep=false，
+                // 否则高刷手机上 Update 会不按垂直同步狂跑）。
+                fixedProp.SetValue(game, originalFixed ?? true);
+                elapsedProp.SetValue(game,
+                    originalTarget ?? TimeSpan.FromSeconds(1.0 / 60.0));
+                return;
+            }
+
+            fixedProp.SetValue(game, true);
+            elapsedProp.SetValue(game,
+                TimeSpan.FromTicks(TimeSpan.TicksPerSecond / fps));
+        }
+        catch
+        {
+            // 反射失败就不锁，不能让设置把游戏弄崩。
+        }
+    }
+
+    /// <summary>游戏刚起时 game1 可能还没赋值，分几次补应用。</summary>
+    public static void ApplyWhenReady()
+    {
+        Apply();
+        var handler = new Android.OS.Handler(Android.OS.Looper.MainLooper);
+        var runnable = new Java.Lang.Runnable(Apply);
+        handler.PostDelayed(runnable, 700);
+        handler.PostDelayed(runnable, 2200);
+    }
+}
+
+internal static class FrameLimitDialog
+{
+    public static void Show(Activity activity, Action changed)
+    {
+        if (activity == null || activity.IsFinishing)
+            return;
+
+        FpsSettings.Load(activity);
+        var dialog = new HamioDialog(activity);
+        dialog.SetTitle("锁帧");
+
+        var root = new LinearLayout(activity) { Orientation = Orientation.Vertical };
+        root.SetPadding(0, UiKit.Dp(activity, 2), 0, 0);
+
+        var hint = UiKit.Text(activity, "快捷档位一键生效；也可输入 0-60 后点「应用」。0 = 恢复默认。",
+            10f, UiKit.TextMuted);
+        hint.SetLineSpacing(0f, 1.2f);
+        root.AddView(hint);
+
+        var presetRow = new LinearLayout(activity) { Orientation = Orientation.Horizontal };
+        var presetLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, UiKit.Dp(activity, 38));
+        presetLp.TopMargin = UiKit.Dp(activity, 10);
+        (int Value, string Label)[] presets =
+        {
+            (0, "默认 60"), (30, "锁 30"), (45, "锁 45"), (60, "锁 60")
+        };
+        for (var i = 0; i < presets.Length; i++)
+        {
+            var (value, label) = presets[i];
+            var chip = UiKit.Text(activity, label, 11.5f,
+                FpsSettings.FrameLimit == value ? UiKit.AccentDeep : UiKit.TextMain, true);
+            chip.Gravity = GravityFlags.Center;
+            chip.Clickable = true;
+            chip.Focusable = true;
+            chip.Background = UiKit.RoundRect(activity,
+                FpsSettings.FrameLimit == value ? UiKit.AccentSoft : UiKit.SurfaceSoft,
+                11f, UiKit.Stroke, 1f);
+            UiKit.Pressable(chip, 0.96f);
+            var lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1f);
+            if (i > 0) lp.LeftMargin = UiKit.Dp(activity, 7);
+            presetRow.AddView(chip, lp);
+            chip.Click += (_, _) =>
+            {
+                FpsSettings.FrameLimit = value;
+                FpsSettings.Save(activity);
+                FrameLimiter.Apply();
+                changed?.Invoke();
+                dialog.Dismiss();
+            };
+        }
+        root.AddView(presetRow, presetLp);
+
+        var input = new EditText(activity)
+        {
+            InputType = Android.Text.InputTypes.ClassNumber,
+            Text = FpsSettings.FrameLimit.ToString(),
+            TextSize = 15f
+        };
+        input.SetSingleLine(true);
+        input.Gravity = GravityFlags.CenterVertical;
+        input.SetTextColor(UiKit.TextMain);
+        input.SetHintTextColor(UiKit.TextMuted);
+        input.Hint = "0-60";
+        input.SetPadding(UiKit.Dp(activity, 14), UiKit.Dp(activity, 10),
+            UiKit.Dp(activity, 14), UiKit.Dp(activity, 10));
+        input.Background = UiKit.RoundRect(activity, Color.White, 12f, UiKit.Stroke, 1f);
+        var inputLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, UiKit.Dp(activity, 46));
+        inputLp.TopMargin = UiKit.Dp(activity, 12);
+        root.AddView(input, inputLp);
+
+        dialog.SetCustomView(root);
+        dialog.AddButton("应用自定义", UiKit.AccentDeep, true, (_, _) =>
+        {
+            var text = (input.Text ?? string.Empty).Trim();
+            int.TryParse(text, out var value);
+            FpsSettings.FrameLimit = Math.Clamp(value, 0, 60);
+            FpsSettings.Save(activity);
+            FrameLimiter.Apply();
+            changed?.Invoke();
+        });
+        dialog.AddButton("取消", UiKit.TextGray, false, (_, _) => { });
+        dialog.PrepareButtons();
+        dialog.Show();
+    }
 }
 
 internal static class FpsSettingsDialog

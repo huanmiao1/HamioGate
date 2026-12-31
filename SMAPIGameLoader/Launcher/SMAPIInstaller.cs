@@ -1,82 +1,103 @@
-﻿using SMAPIGameLoader.Tool;
+using Android.App;
+using Android.Views;
+using Android.Widget;
+using SMAPIGameLoader.Game;
+using SMAPIGameLoader.Tool;
 using SMAPIGameLoader.UI;
-using StardewValley.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
-using Xamarin.Essentials;
-using Android.App;
-using Android.Views;
-using Android.Widget;
+using Orientation = Android.Widget.Orientation;
 
 namespace SMAPIGameLoader.Launcher;
 
+/// <summary>
+/// SMAPI 内核锁定安装器：内核永久锁死为内置 NRT 4.5.2.6。
+/// - 回退上一次内核、从手机导入 SMAPI 包功能已彻底删除（无按钮、无对应执行方法）。
+/// - 每次启动强制检查版本与纯净度；自动清理旧版 4.3.2.5 与小林哥 4.5.2 留下的
+///   smapi-internal DLL、根目录旧依赖、SmapiBackups 备份包、各版本目录里的 smapi.zip 残留。
+/// </summary>
 internal static class SMAPIInstaller
 {
-    public const string BuiltInAssetName = "SMAPI-4.3.2.5.zip";
-    public const string BuiltInVersion = "4.3.2.5";
+    public const string RecommendedAssetName = "SMAPI-Android-4.5.2.6.zip";
+    public const string RecommendedVersion = "4.5.2.6";
+    public const string BuiltInAssetName = RecommendedAssetName;
+    public const string BuiltInVersion = RecommendedVersion;
+
     public const string GithubOwner = "NRTnarathip";
+    public const string GithubRepoName = "SMAPI-Android";
+    public const string StardewModdingAPIFileName = "StardewModdingAPI.dll";
 
-    /// <summary>最近一次安装的完整 SMAPI 包，导出整合包时使用。</summary>
-    public static string ActiveBundleZipPath =>
-        Path.Combine(FileTool.ExternalFilesDir, ".smapi-active.zip");
-
-    public static string GetActiveBundleZipPath()
+    // 旧 SMAPI 放在根目录、NRT 4.5.2.6 根目录不再使用的依赖 DLL（均不属于游戏本体 DLL）。
+    static readonly string[] ObsoleteRootSmapIDlls =
     {
-        try
-        {
-            return File.Exists(ActiveBundleZipPath) ? ActiveBundleZipPath : null;
-        }
-        catch
-        {
-            return null;
-        }
+        "VdfConverter.dll", "System.CodeDom.dll", "System.Management.dll"
+    };
+
+    public static string GetInstallFilePath =>
+        Path.Combine(GameAssemblyManager.AssembliesDirPath, StardewModdingAPIFileName);
+
+    public static bool IsInstalled => File.Exists(GetInstallFilePath);
+
+    public static event Action CoreChanged;
+
+    static string verifiedStamp;
+    static long builtInDllLength = -1;
+    static string capStamp;
+    static bool capOffUi;
+
+    public static void OnClickSwitchSMAPI(object sender, EventArgs eventArgs)
+    {
+        try { ShowLockedInfoDialog(); }
+        catch (Exception ex) { ErrorDialogTool.Show(ex, "打开内核信息失败"); }
     }
 
-    public static bool ValidateSmapiZip(string zipPath) => IsValidSMAPIZip(zipPath);
-    public const string GithubRepoName = "SMAPI-Android-1.6";
-    public static long GetBuildCode()
+    /// <summary>只读锁定信息弹窗：没有任何切换、回退、导入按钮。</summary>
+    public static void ShowLockedInfoDialog()
     {
-        try
-        {
-            if (IsInstalled is false)
-            {
-                return 0;
-            }
+        var activity = ActivityTool.CurrentActivity;
+        var root = new LinearLayout(activity) { Orientation = Orientation.Vertical };
+        root.SetPadding(UiKit.Dp(activity, 2), 0, UiKit.Dp(activity, 2), 0);
 
-            using var stream = File.OpenRead(GetInstallFilePath);
-            var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var SMAPIAndroidBuild = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.Mobile.SMAPIAndroidBuild");
-            string buildString = SMAPIAndroidBuild.Fields.Single(p => p.Name == "BuildCode").Constant as string;
-            return long.Parse(buildString);
-        }
-        catch (Exception ex)
-        {
-            //ErrorDialogTool.Show(ex);
-            return 0;
-        }
+        var card = UiKit.Card(activity, 16f);
+        card.SetPadding(UiKit.Dp(activity, 16), UiKit.Dp(activity, 14),
+            UiKit.Dp(activity, 16), UiKit.Dp(activity, 14));
+        card.Background = UiKit.RoundRect(activity, UiKit.SurfaceSoft, 16f, UiKit.Stroke, 1f);
+
+        var title = UiKit.Text(activity, "NRT 官方内核 · SMAPI " + BuiltInVersion, 15f, UiKit.TextMain, true);
+        card.AddView(title);
+        var sub = UiKit.Text(activity,
+            "状态：已锁定（不可切换 / 回退 / 导入其他内核）" +
+            "\n运行模式：" + (SupportsOffUiThreadRender() ? "独立游戏线程" : "安卓 UI 线程") +
+            "\n特性：模组重写缓存、后台音效解码、音乐流式播放",
+            12f, UiKit.TextGray);
+        sub.SetLineSpacing(0f, 1.3f);
+        sub.SetPadding(0, UiKit.Dp(activity, 8), 0, 0);
+        card.AddView(sub);
+        root.AddView(card);
+
+        new HamioDialog.Builder(activity)
+            .SetTitle("SMAPI 内核已锁定")
+            .SetView(root)
+            .SetPositiveButton("关闭", (s, e) => { })
+            .Create().Show();
     }
 
     public static Version GetCurrentVersion()
     {
         try
         {
-            if (IsInstalled is false)
-            {
-                return null;
-            }
-
+            if (!IsInstalled) return null;
             using var stream = File.OpenRead(GetInstallFilePath);
             var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
-            var constantsType = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.EarlyConstants");
-            var RawApiVersionForAndroidField = constantsType.Fields.Single(p => p.Name == "RawApiVersionForAndroid");
-            string version = RawApiVersionForAndroidField.Constant as string;
-            return new Version(version);
+            var constantsType = assembly.MainModule.Types.FirstOrDefault(
+                t => t.FullName == "StardewModdingAPI.EarlyConstants");
+            string version = constantsType?.Fields.FirstOrDefault(p => p.Name == "RawApiVersionForAndroid")
+                ?.Constant as string;
+            if (Version.TryParse(version, out var parsed)) return parsed;
+            return new Version(0, 0, 0, 0);
         }
         catch
         {
@@ -84,326 +105,41 @@ internal static class SMAPIInstaller
         }
     }
 
-
-#if false
-    public static async void OnClickInstallSMAPIOnline()
+    public static long GetBuildCode()
     {
         try
         {
-            TaskTool.Run(ActivityTool.CurrentActivity, async () =>
-            {
-                try
-                {
-                    TaskTool.SetTitle(LanguageManager.T("正在安装 SMAPI"));
-                    var github = new GitHubClient(new ProductHeaderValue("SMPAI-Installer"));
-                    TaskTool.NewLine("正在获取 SMAPI 版本…");
-                    var releases = await github.Repository.Release.GetAll(GithubOwner, GithubRepoName);
-                    TaskTool.NewLine("找到 " + releases.Count + " 个版本");
-                    var latestRelease = releases.FirstOrDefault();
-                    if (latestRelease is null)
-                    {
-                        ErrorDialogTool.Show(new Exception("Failed install SMAPI, not found any release file"));
-                        return;
-                    }
-
-                    var smapiAssetFile = latestRelease.Assets.FirstOrDefault(
-                         asset => asset.Name.StartsWith("SMAPI-")
-                         && asset.Name.EndsWith(".zip"));
-
-                    if (smapiAssetFile != null)
-                    {
-                        TaskTool.NewLine("最新 SMAPI：" + smapiAssetFile.Name);
-                        var smapiZipFilePath = Path.Combine(FileTool.ExternalFilesDir, smapiAssetFile.Name);
-                        TaskTool.NewLine("正在下载并安装…");
-                        TaskTool.NewLine($"安装包大小：{FileTool.ConvertBytesToMB(smapiAssetFile.Size):F2} MB");
-
-                        using (var netClient = new HttpClient())
-                        {
-                            Console.WriteLine($"Retrieving {smapiAssetFile.Name}");
-                            var fileData = await netClient.GetByteArrayAsync(smapiAssetFile.BrowserDownloadUrl);
-                            File.WriteAllBytes(smapiZipFilePath, fileData);
-                            Console.WriteLine("done save zip file at: " + smapiZipFilePath + ", file size: " + fileData.Length);
-                        }
-
-                        InstallSMAPIFromZipFile(smapiZipFilePath);
-
-                        TaskTool.NewLine("SMAPI 安装完成：" + smapiAssetFile.Name);
-                        DialogTool.Show("SMAPI 安装完成",
-                            $"done install zip: {smapiAssetFile.Name}." +
-                            $"\nyou can close this");
-                    }
-                    else
-                    {
-                        TaskTool.NewLine("未找到可用的 SMAPI");
-                    }
-
-                    await Task.Delay(1000);
-                }
-                catch (Exception ex)
-                {
-                    ErrorDialogTool.Show(ex);
-                    Console.WriteLine("error try to install SMAPI Zip: " + ex);
-                }
-            });
+            if (!IsInstalled) return 0;
+            using var stream = File.OpenRead(GetInstallFilePath);
+            var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(stream);
+            var nrtBuild = assembly.MainModule.Types.FirstOrDefault(
+                t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo");
+            var ts = nrtBuild?.Fields.FirstOrDefault(p => p.Name == "BuildTimestamp")?.Constant;
+            return ts is long l ? l : (ts != null ? Convert.ToInt64(ts) : 0);
         }
-        catch (Exception ex)
+        catch
         {
-            ErrorDialogTool.Show(ex);
-            Console.WriteLine("error try to install SMAPI Zip: " + ex);
+            return 0;
         }
     }
-#endif
 
-    public static Action OnInstalledSMAPI;
-
-    public static void OnClickSwitchSMAPI(object sender, EventArgs eventArgs)
+    /// <summary>锁定 NRT 内核使用 GameThreadAffinity 独立游戏线程体系。</summary>
+    public static bool SupportsOffUiThreadRender()
     {
         try
         {
-            ShowSwitchDialog();
-        }
-        catch (Exception ex)
-        {
-            ErrorDialogTool.Show(ex, "切换 SMAPI 包失败");
-        }
-    }
+            if (!IsInstalled) return false;
+            var info = new FileInfo(GetInstallFilePath);
+            var stamp = info.LastWriteTimeUtc.Ticks + ":" + info.Length;
+            if (string.Equals(stamp, capStamp, StringComparison.Ordinal)) return capOffUi;
 
-    static void ShowSwitchDialog()
-    {
-        var activity = ActivityTool.CurrentActivity;
-        var current = GetCurrentVersion();
-
-        var root = new LinearLayout(activity);
-        root.Orientation = Orientation.Vertical;
-        root.SetPadding(UiKit.Dp(activity, 20), UiKit.Dp(activity, 4), UiKit.Dp(activity, 20), 0);
-
-        var currentLabel = UiKit.Text(activity,
-            current == null ? "当前未安装 SMAPI" : "当前版本：" + current,
-            12.5f, UiKit.TextGray);
-        currentLabel.SetPadding(0, 0, 0, UiKit.Dp(activity, 10));
-        root.AddView(currentLabel);
-
-        var actions = new List<Action>();
-        var cards = new List<View>();
-
-        // 自动扫描 APK 内置的 SMAPI-*.zip，以后加包只需放进 Assets
-        var builtIns = GetBuiltInBundles(activity);
-        foreach (var bundle in builtIns)
-        {
-            var card = BuildOptionCard(activity,
-                bundle.DisplayName,
-                "已内置在安装包中，点击直接安装");
-            var assetName = bundle.AssetName;
-            var version = bundle.Version;
-            actions.Add(() => InstallBuiltInSMAPI(assetName, version));
-            cards.Add(card);
-            root.AddView(card, CardLayoutParams(activity));
-        }
-
-        var localCard = BuildOptionCard(activity,
-            "从手机导入 SMAPI 包",
-            "选择手机存储中的 SMAPI Android .zip");
-        actions.Add(InstallFromPickedFile);
-        cards.Add(localCard);
-        root.AddView(localCard, CardLayoutParams(activity));
-
-        var scroll = new ScrollView(activity);
-        scroll.VerticalScrollBarEnabled = false;
-        scroll.AddView(root, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
-            ViewGroup.LayoutParams.WrapContent));
-
-        var builder = new HamioDialog.Builder(activity);
-        builder.SetTitle(LanguageManager.T("切换 SMAPI 包"));
-        builder.SetView(scroll);
-        builder.SetNegativeButton(LanguageManager.T("取消"), (s, e) => { });
-        var dialog = builder.Create();
-
-        for (int i = 0; i < cards.Count; i++)
-        {
-            var action = actions[i];
-            cards[i].Click += (s, e) =>
-            {
-                dialog.Dismiss();
-                action();
-            };
-        }
-
-        dialog.Show();
-    }
-
-    sealed class BuiltInBundle
-    {
-        public string AssetName;
-        public string Version;
-        public string DisplayName;
-    }
-
-    static List<BuiltInBundle> GetBuiltInBundles(Activity activity)
-    {
-        var result = new List<BuiltInBundle>();
-        try
-        {
-            var names = activity.Assets.List("") ?? Array.Empty<string>();
-            foreach (var name in names)
-            {
-                if (!name.StartsWith("SMAPI-", StringComparison.OrdinalIgnoreCase) ||
-                    !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var version = name.Substring("SMAPI-".Length,
-                    name.Length - "SMAPI-".Length - ".zip".Length);
-                result.Add(new BuiltInBundle
-                {
-                    AssetName = name,
-                    Version = version,
-                    DisplayName = LanguageManager.T("内置包 SMAPI {0}", version),
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("scan built-in SMAPI error: " + ex);
-        }
-
-        if (result.Count == 0)
-        {
-            result.Add(new BuiltInBundle
-            {
-                AssetName = BuiltInAssetName,
-                Version = BuiltInVersion,
-                DisplayName = LanguageManager.T("内置包 SMAPI {0}", BuiltInVersion),
-            });
-        }
-
-        result.Sort((a, b) => string.Compare(b.Version, a.Version, StringComparison.OrdinalIgnoreCase));
-        return result;
-    }
-
-    static View BuildOptionCard(Activity activity, string title, string subtitle)
-    {
-        var card = UiKit.Card(activity, 16f);
-        card.Clickable = true;
-        card.Focusable = true;
-
-        var row = new LinearLayout(activity);
-        row.Orientation = Orientation.Horizontal;
-        row.SetGravity(GravityFlags.CenterVertical);
-
-        var texts = new LinearLayout(activity);
-        texts.Orientation = Orientation.Vertical;
-
-        var titleView = UiKit.Text(activity, title, 15f, UiKit.TextMain, true);
-        texts.AddView(titleView);
-
-        var subView = UiKit.Text(activity, subtitle, 12f, UiKit.TextGray);
-        subView.SetPadding(0, UiKit.Dp(activity, 3), 0, 0);
-        texts.AddView(subView);
-
-        row.AddView(texts, new LinearLayout.LayoutParams(0,
-            ViewGroup.LayoutParams.WrapContent, 1f));
-
-        var arrow = UiKit.LineIcon(activity, Resource.Drawable.ic_action_chevron,
-            18f, UiKit.Accent);
-        row.AddView(arrow, new LinearLayout.LayoutParams(
-            UiKit.Dp(activity, 18), UiKit.Dp(activity, 18)));
-
-        card.AddView(row);
-        return card;
-    }
-
-    static LinearLayout.LayoutParams CardLayoutParams(Activity activity)
-    {
-        var lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
-            ViewGroup.LayoutParams.WrapContent);
-        lp.BottomMargin = UiKit.Dp(activity, 9);
-        return lp;
-    }
-
-    static void InstallBuiltInSMAPI(string assetName, string version)
-    {
-        var activity = ActivityTool.CurrentActivity;
-        TaskTool.Run(activity, async () =>
-        {
-            try
-            {
-                var tempZip = Path.Combine(FileTool.ExternalFilesDir, "install-" + assetName);
-                using (var asset = activity.Assets.Open(assetName))
-                using (var fs = File.Create(tempZip))
-                {
-                    await asset.CopyToAsync(fs).ConfigureAwait(false);
-                }
-
-                if (!IsValidSMAPIZip(tempZip))
-                    throw new Exception("内置包不是有效的 SMAPI Android 包");
-
-                InstallSMAPIFromZipFile(tempZip);
-
-                try { File.Delete(tempZip); } catch { }
-
-                TaskTool.RunMainThread(() =>
-                    DialogTool.Show("切换成功", $"已安装内置 SMAPI {version}"));
-                OnInstalledSMAPI?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                ErrorDialogTool.Show(ex, "内置 SMAPI 安装失败");
-            }
-        });
-    }
-
-    static async void InstallFromPickedFile()
-    {
-        var pick = await FilePickerTool.PickZipFile(title: "选择 SMAPI Android 包 (.zip)");
-        if (pick == null)
-            return;
-
-        if (!IsValidSMAPIZip(pick.FullPath))
-        {
-            DialogTool.Show("SMAPI 包无效",
-                "所选文件不是有效的 SMAPI Android 包，请选择包含 StardewModdingAPI.dll 的 zip");
-            return;
-        }
-
-        TaskTool.Run(ActivityTool.CurrentActivity, () =>
-        {
-            try
-            {
-                InstallSMAPIFromZipFile(pick.FullPath);
-                TaskTool.RunMainThread(() =>
-                    DialogTool.Show("切换成功", "已安装：" + pick.FileName));
-                OnInstalledSMAPI?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                ErrorDialogTool.Show(ex, "SMAPI 包安装失败");
-            }
-            return Task.CompletedTask;
-        });
-    }
-
-    static bool IsValidSMAPIZip(string zipPath)
-    {
-        try
-        {
-            using var zip = ZipFile.OpenRead(zipPath);
-            var dllEntry = zip.Entries.FirstOrDefault(entry =>
-                Path.GetFileName(entry.FullName)
-                    .Equals(StardewModdingAPIFileName, StringComparison.OrdinalIgnoreCase));
-
-            if (dllEntry == null)
-                return false;
-
-            // 只接受 Android 版 SMAPI：程序集里必须存在 SMAPIAndroidBuild
-            using var entryStream = dllEntry.Open();
-            using var ms = new MemoryStream();
-            entryStream.CopyTo(ms);
-            ms.Position = 0;
-
-            using var assembly = Mono.Cecil.AssemblyDefinition.ReadAssembly(ms);
-            return assembly.MainModule.Types.Any(t =>
-                t.FullName == "StardewModdingAPI.Mobile.SMAPIAndroidBuild");
+            using var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(GetInstallFilePath);
+            var types = asm.MainModule.Types;
+            bool ok = types.Any(t => t.FullName == "StardewModdingAPI.Android.Threading.GameThreadAffinity") &&
+                      types.Any(t => t.FullName == "StardewModdingAPI.Android.Threading.MainThreadDispatcher");
+            capStamp = stamp;
+            capOffUi = ok;
+            return ok;
         }
         catch
         {
@@ -411,70 +147,464 @@ internal static class SMAPIInstaller
         }
     }
 
-    public static void InstallSMAPIFromZipFile(string smapiZipFilePath)
+    /// <summary>NRT 4.5.2.6 自带游戏内 LoadingOverlay，不使用外层原生进度面板。</summary>
+    public static bool HasStartupProgressApi() => false;
+
+    public static bool ValidateSmapiZip(string zipPath) => IsValidSmapiZip(zipPath);
+
+    /// <summary>兼容旧调用：任何旧代码请求安装非 NRT 4.5.2.6 的包都会被拦截并恢复内置包。</summary>
+    public static void InstallSMAPIFromZipFile(string zipPath)
     {
-        var stardewDir = GameAssemblyManager.AssembliesDirPath;
-        Directory.CreateDirectory(stardewDir);
-
-        var entries = new List<ZipArchiveEntry>();
-        using (var zip = ZipFile.OpenRead(smapiZipFilePath))
+        try
         {
-            entries.AddRange(zip.Entries);
-
-            // 先清理同名旧文件，避免旧版本 DLL 残留
-            var leafNames = new HashSet<string>(
-                entries.Select(e => Path.GetFileName(e.FullName)).Where(n => !string.IsNullOrEmpty(n)),
-                StringComparer.OrdinalIgnoreCase);
-
-            foreach (var existing in Directory.GetFiles(stardewDir, "*", SearchOption.AllDirectories))
+            var activity = ActivityTool.CurrentActivity;
+            string ver = ReadZipVersionString(zipPath);
+            if (ver != BuiltInVersion)
             {
-                if (leafNames.Contains(Path.GetFileName(existing)))
+                Console.WriteLine("[HamioGate] SMAPI locked: ignored non-" + BuiltInVersion + " zip (" + ver + ")");
+                EnforceLockedCore(activity, true);
+                ToastNotifyTool.Notify("SMAPI 内核已锁定为 " + BuiltInVersion);
+                return;
+            }
+            InstallFromZipInternal(zipPath);
+            CoreChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("InstallSMAPIFromZipFile locked handler failed: " + ex);
+        }
+    }
+
+    public static void EnsureRecommendedCoreOnce(Activity activity) => EnforceLockedCore(activity, true);
+
+    /// <summary>轻量复查：文件指纹没变时零开销跳过；变了立刻重新执行锁死与清残留。</summary>
+    public static void QuickVerifyLockedCore(Activity activity)
+    {
+        try
+        {
+            if (!IsInstalled || string.IsNullOrEmpty(verifiedStamp))
+            {
+                EnforceLockedCore(activity, false);
+                return;
+            }
+            var info = new FileInfo(GetInstallFilePath);
+            var stamp = info.LastWriteTimeUtc.Ticks + ":" + info.Length;
+            if (!string.Equals(stamp, verifiedStamp, StringComparison.Ordinal))
+                EnforceLockedCore(activity, true);
+        }
+        catch
+        {
+        }
+    }
+
+    public static void EnforceLockedCore(Activity activity) => EnforceLockedCore(activity, false);
+
+    /// <summary>
+    /// 每次启动执行：
+    /// 1) 删除旧内核的一切外部残留（SmapiBackups 备份、版本目录内 smapi.zip、临时目录等）；
+    /// 2) 清除 smapi-internal 下不属于 NRT 4.5.2.6 的所有残留 DLL/配置文件；
+    /// 3) 若版本不是 NRT 4.5.2.6 或核心文件不一致/清出了残留，从 APK 内置包完整重装 NRT 4.5.2.6。
+    /// </summary>
+    public static void EnforceLockedCore(Activity activity, bool forceCheck)
+    {
+        if (activity == null) return;
+        bool repaired = false;
+        try
+        {
+            CleanExternalResidue(out bool foundExternalResidue);
+
+            bool healthyBefore = IsLockedCoreHealthy();
+            bool removedInternalFiles = false;
+            if (healthyBefore)
+            {
+                WipeSmapiInternalNonWhitelisted(out int removed);
+                removedInternalFiles = removed > 0;
+            }
+
+            bool needInstall = forceCheck || !healthyBefore || removedInternalFiles;
+            if (needInstall)
+            {
+                string tempZip = Path.Combine(FileTool.ExternalFilesDir,
+                    ".smapi-lock-tmp-" + Guid.NewGuid().ToString("N") + ".zip");
+                try
                 {
-                    try { File.Delete(existing); } catch { }
+                    using (var asset = activity.Assets.Open(BuiltInAssetName))
+                    using (var fs = File.Create(tempZip))
+                        asset.CopyTo(fs);
+                    InstallFromZipInternal(tempZip);
+                    repaired = true;
+                    Console.WriteLine("[HamioGate] locked SMAPI " + BuiltInVersion + " enforced");
+                }
+                finally
+                {
+                    try { File.Delete(tempZip); } catch { }
                 }
             }
 
-            foreach (var entry in entries)
-            {
-                if (entry.FullName.EndsWith("/"))
-                    continue;
-
-                var parts = entry.FullName.Replace('\\', '/')
-                    .Split('/', StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 0)
-                    continue;
-
-                var rel = parts.Length == 1
-                    ? parts[0]
-                    : string.Join(Path.DirectorySeparatorChar, parts.Skip(1));
-                var destPath = Path.Combine(stardewDir, rel);
-
-                var rootFull = Path.GetFullPath(stardewDir) + Path.DirectorySeparatorChar;
-                var destFull = Path.GetFullPath(destPath);
-                if (!destFull.StartsWith(rootFull, StringComparison.Ordinal))
-                    throw new Exception("压缩包包含非法路径，已停止安装");
-
-                ZipFileTool.Extract(entry, destPath);
-            }
+            // 重装后再扫一次目录残留，确保磁盘干净。
+            CleanExternalResidue(out _);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("EnforceLockedCore failed: " + ex);
         }
 
-        // 保留一份完整包，后续导出整合包时才能还原当前 SMAPI 版本
         try
         {
-            if (!string.Equals(Path.GetFullPath(smapiZipFilePath),
-                    Path.GetFullPath(ActiveBundleZipPath), StringComparison.OrdinalIgnoreCase))
+            if (IsInstalled)
             {
-                File.Copy(smapiZipFilePath, ActiveBundleZipPath, true);
+                var info = new FileInfo(GetInstallFilePath);
+                verifiedStamp = info.LastWriteTimeUtc.Ticks + ":" + info.Length;
+            }
+        }
+        catch { }
+
+        if (repaired)
+        {
+            try { CoreChanged?.Invoke(); } catch { }
+        }
+    }
+
+    static bool IsLockedCoreHealthy()
+    {
+        try
+        {
+            if (!IsInstalled) return false;
+            var current = GetCurrentVersion();
+            if (current == null || current.ToString() != BuiltInVersion) return false;
+
+            var activity = ActivityTool.CurrentActivity;
+            long expected = GetBuiltInDllLength(activity);
+            long actual = new FileInfo(GetInstallFilePath).Length;
+            if (expected > 0 && actual != expected) return false;
+
+            var internalDir = Path.Combine(GameAssemblyManager.AssembliesDirPath, "smapi-internal");
+            if (Directory.Exists(internalDir) &&
+                Directory.EnumerateFiles(internalDir, "*.dll", SearchOption.AllDirectories).Any())
+                return false;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static long GetBuiltInDllLength(Activity activity)
+    {
+        if (builtInDllLength > 0) return builtInDllLength;
+        if (activity == null) return -1;
+        try
+        {
+            string tmp = Path.Combine(activity.CacheDir.AbsolutePath, "smapi-ver-len.zip");
+            using (var asset = activity.Assets.Open(BuiltInAssetName))
+            using (var fs = File.Create(tmp))
+                asset.CopyTo(fs);
+            using (var zip = ZipFile.OpenRead(tmp))
+            {
+                var e = FindDllEntry(zip);
+                if (e != null) builtInDllLength = e.Length;
+            }
+            try { File.Delete(tmp); } catch { }
+            return builtInDllLength;
+        }
+        catch
+        {
+            return -1;
+        }
+    }
+
+    static void CleanExternalResidue(out bool removedSomething)
+    {
+        removedSomething = false;
+        string filesDir = FileTool.ExternalFilesDir;
+        try
+        {
+            string backupDir = Path.Combine(filesDir, "SmapiBackups");
+            if (Directory.Exists(backupDir))
+            {
+                try { Directory.Delete(backupDir, true); removedSomething = true; } catch { }
+            }
+
+            string activeArchive = Path.Combine(filesDir, ".smapi-active.zip");
+            if (File.Exists(activeArchive))
+            {
+                try { File.Delete(activeArchive); removedSomething = true; } catch { }
+            }
+
+            foreach (var pattern in new[] { ".hg-core-staging-*", ".hg-old-internal-*", ".hg-core-stage-*", ".hg-old-int-*" })
+            {
+                foreach (var d in Directory.EnumerateDirectories(filesDir, pattern, SearchOption.TopDirectoryOnly).ToList())
+                {
+                    try { Directory.Delete(d, true); removedSomething = true; } catch { }
+                }
+            }
+            foreach (var f in Directory.EnumerateFiles(filesDir, ".smapi-auto-*.zip", SearchOption.TopDirectoryOnly).ToList())
+            {
+                try { File.Delete(f); removedSomething = true; } catch { }
+            }
+
+            bool profilesDirty = false;
+            foreach (var profile in VersionManager.Profiles)
+            {
+                if (profile == null) continue;
+                string zip = profile.SmapiZipPath;
+                if (File.Exists(zip))
+                {
+                    try { File.Delete(zip); removedSomething = true; } catch { }
+                }
+                string smapiFolder = Path.GetDirectoryName(zip);
+                if (Directory.Exists(smapiFolder) &&
+                    !Directory.EnumerateFileSystemEntries(smapiFolder).Any())
+                {
+                    try { Directory.Delete(smapiFolder); } catch { }
+                }
+                if (!string.Equals(profile.SmapiVersion, BuiltInVersion, StringComparison.Ordinal))
+                {
+                    profile.SmapiVersion = BuiltInVersion;
+                    profilesDirty = true;
+                }
+            }
+            if (profilesDirty)
+            {
+                try { VersionManager.SaveProfilesSafe(); } catch { }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("archive active SMAPI failed: " + ex);
+            Console.WriteLine("CleanExternalResidue error: " + ex.Message);
+        }
+    }
+
+    static bool WipeSmapiInternalNonWhitelisted(out int removedFiles)
+    {
+        removedFiles = 0;
+        try
+        {
+            string internalDir = Path.Combine(GameAssemblyManager.AssembliesDirPath, "smapi-internal");
+            if (!Directory.Exists(internalDir)) return false;
+            var allowRoot = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "config.json", "blacklist.json", "metadata.json", "config.user.json"
+            };
+            foreach (var file in Directory.EnumerateFiles(internalDir, "*", SearchOption.AllDirectories).ToList())
+            {
+                string rel = Path.GetRelativePath(internalDir, file).Replace('\\', '/');
+                bool allowed = rel.StartsWith("i18n/", StringComparison.OrdinalIgnoreCase)
+                    ? rel.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                    : allowRoot.Contains(rel);
+                if (!allowed)
+                {
+                    try { File.Delete(file); removedFiles++; } catch { }
+                }
+            }
+            if (removedFiles > 0)
+            {
+                foreach (var dir in Directory.EnumerateDirectories(internalDir, "*", SearchOption.AllDirectories)
+                    .OrderByDescending(d => d.Length).ToList())
+                {
+                    if (Path.GetFileName(dir).Equals("i18n", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!Directory.EnumerateFileSystemEntries(dir).Any())
+                    {
+                        try { Directory.Delete(dir); } catch { }
+                    }
+                }
+            }
+        }
+        catch { }
+        return removedFiles > 0;
+    }
+
+    static void InstallFromZipInternal(string smapiZipFilePath)
+    {
+        if (!IsValidSmapiZip(smapiZipFilePath))
+            throw new Exception("内置 SMAPI Android 包无效");
+
+        string stardewDir = GameAssemblyManager.AssembliesDirPath;
+        Directory.CreateDirectory(stardewDir);
+        string filesDir = FileTool.ExternalFilesDir;
+        string staging = Path.Combine(filesDir, ".hg-core-stage-" + Guid.NewGuid().ToString("N"));
+        string oldInternalBackup = null;
+
+        try
+        {
+            Directory.CreateDirectory(staging);
+            using (var zip = ZipFile.OpenRead(smapiZipFilePath))
+            {
+                var dllEntry = FindDllEntry(zip);
+                if (dllEntry == null) throw new Exception("zip 内缺少 StardewModdingAPI.dll");
+                string normalizedDll = dllEntry.FullName.Replace('\\', '/');
+                int slash = normalizedDll.LastIndexOf('/');
+                string prefix = slash < 0 ? "" : normalizedDll.Substring(0, slash + 1);
+
+                foreach (var entry in zip.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.FullName) ||
+                        entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
+                        continue;
+                    var normalized = entry.FullName.Replace('\\', '/');
+                    if (!normalized.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                    var rel = normalized.Substring(prefix.Length);
+                    var parts = rel.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length == 0 || parts.Any(p => p == ".." || p.Contains(":")))
+                        throw new Exception("压缩包包含非法路径");
+
+                    var dest = Path.Combine(staging, string.Join(Path.DirectorySeparatorChar.ToString(), parts));
+                    var rootFull = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
+                    if (!Path.GetFullPath(dest).StartsWith(rootFull, StringComparison.Ordinal))
+                        throw new Exception("压缩包路径越界");
+                    ZipFileTool.Extract(entry, dest);
+                }
+            }
+
+            string stagingInternal = Path.Combine(staging, "smapi-internal");
+            Directory.CreateDirectory(stagingInternal);
+
+            string oldInternal = Path.Combine(stardewDir, "smapi-internal");
+            string oldUserCfg = Path.Combine(oldInternal, "config.user.json");
+            if (File.Exists(oldUserCfg))
+                File.Copy(oldUserCfg, Path.Combine(stagingInternal, "config.user.json"), true);
+
+            string stagingDotSmapi = Path.Combine(staging, ".smapi");
+            if (Directory.Exists(stagingDotSmapi))
+            {
+                MergeSmapiDotDirectory(stagingDotSmapi, Path.Combine(filesDir, ".smapi"));
+                Directory.Delete(stagingDotSmapi, true);
+            }
+
+            if (Directory.Exists(oldInternal))
+            {
+                oldInternalBackup = Path.Combine(filesDir,
+                    ".hg-old-int-" + Guid.NewGuid().ToString("N"));
+                Directory.Move(oldInternal, oldInternalBackup);
+            }
+
+            try
+            {
+                Directory.Move(stagingInternal, oldInternal);
+
+                foreach (var obsolete in ObsoleteRootSmapIDlls)
+                {
+                    string p = Path.Combine(stardewDir, obsolete);
+                    if (File.Exists(p)) try { File.Delete(p); } catch { }
+                }
+
+                foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.TopDirectoryOnly))
+                {
+                    string target = Path.Combine(stardewDir, Path.GetFileName(file));
+                    File.Copy(file, target, true);
+                }
+            }
+            catch
+            {
+                if (!Directory.Exists(oldInternal) && oldInternalBackup != null && Directory.Exists(oldInternalBackup))
+                {
+                    Directory.Move(oldInternalBackup, oldInternal);
+                    oldInternalBackup = null;
+                }
+                throw;
+            }
+        }
+        finally
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { }
+            try { if (oldInternalBackup != null && Directory.Exists(oldInternalBackup)) Directory.Delete(oldInternalBackup, true); } catch { }
         }
 
+        try
+        {
+            var state = GameCloner.GetClonerState();
+            state.LastLauncherBuildCode = 0;
+            state.SaveToFile();
+        }
+        catch { }
+
+        capStamp = null;
         FileTool.ClearCache();
     }
-    public const string StardewModdingAPIFileName = "StardewModdingAPI.dll";
-    public static string GetInstallFilePath => Path.Combine(GameAssemblyManager.AssembliesDirPath, StardewModdingAPIFileName);
-    public static bool IsInstalled => File.Exists(GetInstallFilePath);
+
+    static void MergeSmapiDotDirectory(string srcDir, string dstDir)
+    {
+        Directory.CreateDirectory(dstDir);
+        foreach (var file in Directory.EnumerateFiles(srcDir, "*", SearchOption.AllDirectories))
+        {
+            string rel = Path.GetRelativePath(srcDir, file);
+            string target = Path.Combine(dstDir, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+
+            if (string.Equals(rel.Replace('\\', '/'), "settings.json", StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(target))
+            {
+                try
+                {
+                    var template = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file));
+                    var existing = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(target));
+                    var merged = new Newtonsoft.Json.Linq.JObject();
+                    foreach (var prop in template.Properties())
+                    {
+                        var oldProp = existing.Property(prop.Name);
+                        if (oldProp?.Value != null && oldProp.Value.Type == prop.Value.Type)
+                            merged[prop.Name] = oldProp.Value.DeepClone();
+                        else
+                            merged[prop.Name] = prop.Value.DeepClone();
+                    }
+                    File.WriteAllText(target, merged.ToString());
+                    continue;
+                }
+                catch { }
+            }
+            File.Copy(file, target, true);
+        }
+    }
+
+    static bool IsValidSmapiZip(string zipPath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath)) return false;
+            using var zip = ZipFile.OpenRead(zipPath);
+            var entry = FindDllEntry(zip);
+            if (entry == null) return false;
+            using var es = entry.Open();
+            using var ms = new MemoryStream();
+            es.CopyTo(ms);
+            ms.Position = 0;
+            using var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(ms);
+            return asm.MainModule.Types.Any(t => t.FullName == "StardewModdingAPI.Android.AndroidBuildInfo" ||
+                                                t.FullName == "StardewModdingAPI.Mobile.SMAPIAndroidBuild");
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static string ReadZipVersionString(string zipPath)
+    {
+        try
+        {
+            using var zip = ZipFile.OpenRead(zipPath);
+            var entry = FindDllEntry(zip);
+            if (entry == null) return null;
+            using var es = entry.Open();
+            using var ms = new MemoryStream();
+            es.CopyTo(ms);
+            ms.Position = 0;
+            using var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(ms);
+            var field = asm.MainModule.Types.FirstOrDefault(t => t.FullName == "StardewModdingAPI.EarlyConstants")
+                ?.Fields.FirstOrDefault(p => p.Name == "RawApiVersionForAndroid");
+            return field?.Constant as string;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    static ZipArchiveEntry FindDllEntry(ZipArchive zip)
+        => zip.Entries
+            .Where(e => Path.GetFileName(e.FullName.Replace('\\', '/'))
+                .Equals(StardewModdingAPIFileName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(e => e.FullName.Count(c => c == '/' || c == '\\'))
+            .FirstOrDefault();
 }
