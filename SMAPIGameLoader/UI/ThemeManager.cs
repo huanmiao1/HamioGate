@@ -50,11 +50,11 @@ internal static class ThemeManager
     public static Bitmap CustomBackgroundBitmap { get; private set; }
     public static bool HasCustomBackground => CustomBackgroundBitmap != null;
 
-    /// <summary>卡片/输入框描边总开关，默认关。</summary>
+    /// <summary>卡片/输入框描边总开关，默认关（1.3.1 起默认关闭）。</summary>
     public static bool ShowStrokes { get; private set; }
 
     /// <summary>液态玻璃总开关；关闭时统一回到旧版白卡片材质。</summary>
-    public static bool LiquidGlassEnabled { get; private set; } = true;
+    public static bool LiquidGlassEnabled { get; private set; } = false;
 
     /// <summary>游戏内侧滑菜单开关，默认开启。</summary>
     public static bool GameDrawerEnabled { get; private set; } = true;
@@ -476,6 +476,70 @@ internal static class ThemeManager
         }
     }
 
+    /// <summary>保存用户在裁剪页选好的区域作为自定义壁纸（不再二次中心裁切）。</summary>
+    public static bool SaveCroppedCustomBackground(Context context, Bitmap croppedBitmap)
+    {
+        if (context == null || croppedBitmap == null || croppedBitmap.IsRecycled)
+            return false;
+
+        Bitmap scaledBitmap = null;
+        try
+        {
+            UiKit.RealScreenSize(context, out var screenWidth, out var screenHeight);
+            scaledBitmap = LimitToScreen(croppedBitmap, screenWidth, screenHeight);
+            if (scaledBitmap == null || scaledBitmap.IsRecycled)
+                return false;
+
+            var dir = Path.Combine(context.FilesDir.AbsolutePath, "theme");
+            Directory.CreateDirectory(dir);
+            var target = Path.Combine(dir, "custom_background.png");
+            var temp = target + ".tmp";
+
+            using (var stream = File.Create(temp))
+            {
+                if (!scaledBitmap.Compress(Bitmap.CompressFormat.Png, 100, stream))
+                {
+                    if (!ReferenceEquals(scaledBitmap, croppedBitmap) && !scaledBitmap.IsRecycled)
+                        scaledBitmap.Recycle();
+                    return false;
+                }
+            }
+
+            foreach (var oldPath in new[]
+                     {
+                         target,
+                         Path.Combine(dir, "custom_background.jpg")
+                     })
+            {
+                if (File.Exists(oldPath))
+                    File.Delete(oldPath);
+            }
+            File.Move(temp, target);
+
+            if (!ReferenceEquals(scaledBitmap, croppedBitmap) && !scaledBitmap.IsRecycled)
+                scaledBitmap.Recycle();
+
+            CustomBackgroundPath = target;
+            var prefs = context.GetSharedPreferences(PrefFile, FileCreationMode.Private);
+            prefs.Edit().PutString(PrefImage, target).Apply();
+            LoadCustomBackground(target, true);
+            LiquidBackdrop.Invalidate();
+            if (context is Activity activity)
+                activity.Window?.DecorView?.Invalidate();
+            return CustomBackgroundBitmap != null;
+        }
+        catch
+        {
+            try
+            {
+                if (scaledBitmap != null && !ReferenceEquals(scaledBitmap, croppedBitmap) && !scaledBitmap.IsRecycled)
+                    scaledBitmap.Recycle();
+            }
+            catch { }
+            return false;
+        }
+    }
+
     public static void RemoveCustomBackground(Context context)
     {
         CustomBackgroundBitmap?.Recycle();
@@ -516,7 +580,7 @@ internal static class ThemeManager
         }
     }
 
-    static Bitmap DecodeBounded(Context context, Uri uri, int maxSize)
+    internal static Bitmap DecodeBounded(Context context, Uri uri, int maxSize)
     {
         var bounds = new BitmapFactory.Options { InJustDecodeBounds = true };
         using (var stream = context.ContentResolver.OpenInputStream(uri))
@@ -581,7 +645,7 @@ internal static class ThemeManager
     }
 
     /// <summary>只缩小不放大，输出不超过屏幕宽高，保留裁切后的最大有效像素。</summary>
-    static Bitmap LimitToScreen(Bitmap source, int screenWidth, int screenHeight)
+    internal static Bitmap LimitToScreen(Bitmap source, int screenWidth, int screenHeight)
     {
         if (source == null || source.IsRecycled || source.Width <= 0 || source.Height <= 0)
             return source;
@@ -599,7 +663,7 @@ internal static class ThemeManager
         return scaled;
     }
 
-    static Bitmap ApplyExifRotation(Context context, Uri uri, Bitmap bitmap)
+    internal static Bitmap ApplyExifRotation(Context context, Uri uri, Bitmap bitmap)
     {
         try
         {
@@ -650,15 +714,20 @@ internal static class ThemeManager
         var styleRev = prefs.GetInt("theme.style_rev", 0);
         if (styleRev < 7)
         {
-            // MiuShell 清爽浅色迁移：首次升级默认切到晴空蓝与细描边，保留用户背景色与自定义壁纸。
-            prefs.Edit().PutInt("theme.style_rev", 7)
-                .PutString(PrefAccent, "clearblue")
-                .PutBoolean(PrefStrokes, true)
+            // MiuShell 清爽浅色迁移：首次升级默认切到晴空蓝，保留用户背景色与自定义壁纸。
+            prefs.Edit().PutString(PrefAccent, "clearblue").Commit();
+        }
+        if (styleRev < 8)
+        {
+            // 1.3.1：卡片描边与壁纸柔光保护改为默认关闭，仅迁移一次，之后保留用户手动选择。
+            prefs.Edit().PutInt("theme.style_rev", 8)
+                .PutBoolean(PrefStrokes, false)
+                .PutBoolean(PrefGlass, false)
                 .Commit();
         }
 
-        ShowStrokes = prefs.GetBoolean(PrefStrokes, true);
-        LiquidGlassEnabled = prefs.GetBoolean(PrefGlass, true);
+        ShowStrokes = prefs.GetBoolean(PrefStrokes, false);
+        LiquidGlassEnabled = prefs.GetBoolean(PrefGlass, false);
         GameDrawerEnabled = prefs.GetBoolean(PrefGameDrawer, true);
 
         Apply(prefs.GetString(PrefBackground, "clearwhite") ?? "clearwhite",
@@ -666,7 +735,7 @@ internal static class ThemeManager
     }
 
     public static void SaveAndApply(Context context, string backgroundId, string accentId,
-        bool showStrokes = false, bool liquidGlass = true, bool gameDrawer = true)
+        bool showStrokes = false, bool liquidGlass = false, bool gameDrawer = true)
     {
         var prefs = context.GetSharedPreferences(PrefFile, FileCreationMode.Private);
         prefs.Edit().PutString(PrefBackground, backgroundId)

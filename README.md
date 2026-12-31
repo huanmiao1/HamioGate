@@ -10,7 +10,7 @@ Android 端《星露谷物语》SMAPI 启动器（包名 `io.hamiogate.gameloade
 
 ## 当前版本
 
-- **HamioGate 1.3.0**
+- **HamioGate 1.3.1-beta.1**
 - 应用版本名 `versionName = 1.3.0`，ABI：`arm64-v8a`，包格式：`apk`（Release）
 
 ## 从源码构建

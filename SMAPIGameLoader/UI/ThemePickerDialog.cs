@@ -19,10 +19,23 @@ namespace SMAPIGameLoader.UI;
 internal static class ThemePickerDialog
 {
     public const int BackgroundImageRequestCode = 0x5448;
+    public const int WallpaperCropRequestCode = 0x5449;
     static Action<Uri> pendingBackgroundImport;
+    static Action pendingWallpaperCropped;
 
     public static bool HandleActivityResult(int requestCode, Result resultCode, Intent data)
     {
+        if (requestCode == WallpaperCropRequestCode)
+        {
+            var afterCrop = pendingWallpaperCropped;
+            pendingWallpaperCropped = null;
+            if (resultCode == Result.Ok)
+            {
+                try { afterCrop?.Invoke(); } catch { }
+            }
+            return true;
+        }
+
         if (requestCode != BackgroundImageRequestCode)
             return false;
 
@@ -81,7 +94,7 @@ internal static class ThemePickerDialog
             0, ViewGroup.LayoutParams.WrapContent, 1f));
         strokeTexts.AddView(UiKit.Text(activity, LanguageManager.T("显示卡片描边"),
             11.5f, UiKit.TextMain, true));
-        var strokeHint = UiKit.Text(activity, LanguageManager.T("给卡片和输入框加细边框，默认开启"),
+        var strokeHint = UiKit.Text(activity, LanguageManager.T("给卡片和输入框加细边框，默认关闭"),
             9f, UiKit.TextMuted);
         strokeHint.SetPadding(0, UiKit.Dp(activity, 2), 0, 0);
         strokeTexts.AddView(strokeHint);
@@ -303,7 +316,7 @@ internal static class ThemePickerDialog
         if (landscape) customTextLp.RightMargin = UiKit.Dp(activity, 4);
         customRow.AddView(customTexts, customTextLp);
         customTexts.AddView(UiKit.Text(activity, LanguageManager.T("自定义背景"), 10.5f, UiKit.TextMain, true));
-        var customHint = UiKit.Text(activity, LanguageManager.T("选择图片作为页面背景"), 9f, UiKit.TextMuted);
+        var customHint = UiKit.Text(activity, LanguageManager.T("选择图片后裁剪作为页面背景"), 9f, UiKit.TextMuted);
         customHint.SetPadding(0, UiKit.Dp(activity, landscape ? 1 : 2), 0, 0);
         if (landscape) { customHint.SetSingleLine(true); customHint.Ellipsize = Android.Text.TextUtils.TruncateAt.End; }
         customTexts.AddView(customHint);
@@ -361,24 +374,41 @@ internal static class ThemePickerDialog
 
         void PickBackground()
         {
+            pendingWallpaperCropped = null;
             pendingBackgroundImport = uri =>
             {
-                try
+                pendingBackgroundImport = null;
+                void ApplyImportedUi()
                 {
-                    if (ThemeManager.ImportCustomBackground(activity, uri))
+                    try
                     {
                         ThemeManager.Apply(ThemeManager.BackgroundId, ThemeManager.AccentId);
                         Render();
                         ToastNotifyTool.Notify(LanguageManager.T("背景图片已导入"));
                     }
-                    else
-                    {
-                        ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
-                    }
+                    catch { }
+                }
+
+                // 先进入裁剪页，让用户选需要的部分做壁纸；裁剪页异常不可用时回退直接导入
+                try
+                {
+                    pendingWallpaperCropped = ApplyImportedUi;
+                    Launcher.WallpaperCropActivity.StartForResult(activity, uri, WallpaperCropRequestCode);
                 }
                 catch
                 {
-                    ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
+                    pendingWallpaperCropped = null;
+                    try
+                    {
+                        if (ThemeManager.ImportCustomBackground(activity, uri))
+                            ApplyImportedUi();
+                        else
+                            ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
+                    }
+                    catch
+                    {
+                        ToastNotifyTool.Notify(LanguageManager.T("导入背景图片失败"));
+                    }
                 }
             };
 
@@ -484,7 +514,7 @@ internal static class ThemePickerDialog
         dialog.Window.SetBackgroundDrawable(new ColorDrawable(Color.Transparent));
         dialog.Window.SetDimAmount(0.32f);
         dialog.Window.SetGravity(GravityFlags.Center);
-        dialog.DismissEvent += (s, e) => pendingBackgroundImport = null;
+        dialog.DismissEvent += (s, e) => { pendingBackgroundImport = null; pendingWallpaperCropped = null; };
 
         void RenderLanguages()
         {
@@ -563,7 +593,7 @@ internal static class ThemePickerDialog
             {
                 customThumb.SetImageResource(Resource.Drawable.ic_action_image);
                 customThumb.SetColorFilter(UiKit.TextMuted, PorterDuff.Mode.SrcIn);
-                customHint.Text = LanguageManager.T("选择图片作为页面背景");
+                customHint.Text = LanguageManager.T("选择图片后裁剪作为页面背景");
                 removeImage.Visibility = ViewStates.Gone;
             }
 

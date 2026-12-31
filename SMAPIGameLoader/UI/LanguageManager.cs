@@ -3789,6 +3789,14 @@ internal static class LanguageManager
         Add("取消", "Cancel", "キャンセル", "ยกเลิก", "취소", "取消", "取消", "Cancelar");
         Add("确定", "OK", "OK", "ตกลง", "확인", "確定", "確定", "Aceptar");
         Add("关闭", "Close", "閉じる", "ปิด", "닫기", "關閉", "關閉", "Cerrar");
+        Add("给卡片和输入框加细边框，默认关闭", "Thin borders on cards & inputs (off by default)", "カードと入力欄の細い枠線（初期オフ）", "เส้นขอบการ์ดและช่องกรอก (ปิดเริ่มต้น)", "카드 및 입력창 테두리 (기본 꺼짐)", "卡片與輸入框細描邊（預設關閉）", "卡片與輸入框細描邊（預設關閉）", "Bordes finos en tarjetas (desactivado por defecto)");
+        Add("重置", "Reset", "リセット", "รีเซ็ต", "초기화", "重置", "重置", "Restablecer");
+        Add("裁剪壁纸", "Crop Wallpaper", "壁紙をトリミング", "ครอปวอลเปเปอร์", "배경화면 자르기", "裁剪壁紙", "裁剪壁紙", "Recortar fondo");
+        Add("拖动调整位置，双指缩放选择范围", "Drag to move, pinch to zoom and choose area", "ドラッグで移動、ピンチで範囲を調整", "ลากเพื่อเลื่อน หยิกนิ้วเพื่อซูมเลือกพื้นที่", "드래그하여 위치 조정, 두 손가락으로 확대/축소", "拖動調整位置，雙指縮放選擇範圍", "拖動調整位置，雙指縮放選擇範圍", "Arrastra para mover, pellizca para ajustar");
+        Add("屏幕比例", "Screen", "画面比率", "อัตราส่วนหน้าจอ", "화면 비율", "螢幕比例", "螢幕比例", "Pantalla");
+        Add("方形 1:1", "1:1 Square", "1:1 正方形", "สี่เหลี่ยมจัตุรัส 1:1", "정사각형 1:1", "方形 1:1", "方形 1:1", "1:1 Cuadrado");
+        Add("原图比例", "Original", "元の比率", "ต้นฉบับ", "원본 비율", "原圖比例", "原圖比例", "Original");
+        Add("选择图片后裁剪作为页面背景", "Pick and crop an image for background", "画像を選んで切り抜き背景に設定", "เลือกและครอปรูปสำหรับพื้นหลัง", "이미지를 선택해 자른 뒤 배경으로 사용", "選擇圖片後裁剪作為頁面背景", "選擇圖片後裁剪作為頁面背景", "Elige y recorta una imagen de fondo");
 }
 
     public static string Translate(string source)
