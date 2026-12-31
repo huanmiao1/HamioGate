@@ -457,20 +457,67 @@ internal static class UpdateManager
     static async Task<ReleasesResult> FetchReleasesFromHtmlAsync(string owner, string repo, CancellationToken ct)
     {
         using var http = CreateShortClient();
+        const string htmlUa = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
         var url = $"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}/releases";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36");
+        req.Headers.TryAddWithoutValidation("User-Agent", htmlUa);
         req.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml");
         using var resp = await http.SendAsync(req, ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) throw new IOException("HTTP " + (int)resp.StatusCode);
         var html = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        return ParseReleasesHtml(html, owner, repo);
+
+        // 先解析主页面（若内联含资产链接则一并解析）
+        var list = ParseReleasesHtmlList(html, owner, repo);
+        var result = new ReleasesResult();
+        foreach (var info in list)
+        {
+            if (!info.Prerelease) result.LatestStable ??= info;
+            else result.LatestPrerelease ??= info;
+            if (result.LatestStable != null && result.LatestPrerelease != null) break;
+        }
+
+        // GitHub Releases 页面默认懒加载资产列表（include-fragment -> expanded_assets/<tag>），需单独拉取
+        var targets = new List<ReleaseInfo>();
+        if (result.LatestStable != null) targets.Add(result.LatestStable);
+        if (result.LatestPrerelease != null) targets.Add(result.LatestPrerelease);
+        foreach (var t in targets)
+        {
+            if (t.Assets.Count > 0) continue;
+            try
+            {
+                string fragUrl = $"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}/releases/expanded_assets/{Uri.EscapeDataString(t.Tag)}";
+                using var areq = new HttpRequestMessage(HttpMethod.Get, fragUrl);
+                areq.Headers.TryAddWithoutValidation("User-Agent", htmlUa);
+                areq.Headers.TryAddWithoutValidation("Accept", "text/html,*/*");
+                areq.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+                using var aresp = await http.SendAsync(areq, ct).ConfigureAwait(false);
+                if (!aresp.IsSuccessStatusCode) continue;
+                string frag = await aresp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                ParseAssetLinksInto(frag, owner, repo, t);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { Console.WriteLine("expanded_assets fetch err: " + ex.Message); }
+        }
+
+        return result;
     }
 
     internal static ReleasesResult ParseReleasesHtml(string html, string owner, string repo)
     {
         var result = new ReleasesResult();
-        if (string.IsNullOrEmpty(html)) return result;
+        foreach (var info in ParseReleasesHtmlList(html, owner, repo))
+        {
+            if (!info.Prerelease) result.LatestStable ??= info;
+            else result.LatestPrerelease ??= info;
+            if (result.LatestStable != null && result.LatestPrerelease != null) break;
+        }
+        return result;
+    }
+
+    static List<ReleaseInfo> ParseReleasesHtmlList(string html, string owner, string repo)
+    {
+        var list = new List<ReleaseInfo>();
+        if (string.IsNullOrEmpty(html)) return list;
 
         var chunks = html.Split(new[] { "<section id=\"release-" }, StringSplitOptions.None);
         for (int i = 1; i < chunks.Length; i++)
@@ -507,29 +554,36 @@ internal static class UpdateManager
                 }
             }
 
-            var matches = Regex.Matches(chunk,
-                "href=[\"']/?" + Regex.Escape(owner) + "/" + Regex.Escape(repo) + "/releases/download/([^\"'\\s]+)[\"']",
-                RegexOptions.IgnoreCase);
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Match m in matches)
-            {
-                string path = WebUtility.HtmlDecode(m.Groups[1].Value);
-                string fileName = path.Substring(path.LastIndexOf('/') + 1);
-                fileName = Uri.UnescapeDataString(fileName);
-                if (!fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!seen.Add(fileName)) continue;
-                info.Assets.Add(new ReleaseAsset
-                {
-                    Name = fileName,
-                    Url = $"https://github.com/{owner}/{repo}/releases/download/{path}"
-                });
-            }
-
-            if (!prerelease) result.LatestStable ??= info;
-            else result.LatestPrerelease ??= info;
-            if (result.LatestStable != null && result.LatestPrerelease != null) break;
+            ParseAssetLinksInto(chunk, owner, repo, info);
+            list.Add(info);
         }
-        return result;
+        return list;
+    }
+
+    static void ParseAssetLinksInto(string fragmentHtml, string owner, string repo, ReleaseInfo info)
+    {
+        if (string.IsNullOrEmpty(fragmentHtml) || info == null) return;
+        var matches = Regex.Matches(fragmentHtml,
+            "href=[\"']/?" + Regex.Escape(owner) + "/" + Regex.Escape(repo) + "/releases/download/([^\"'\\s]+)[\"']",
+            RegexOptions.IgnoreCase);
+        foreach (Match m in matches)
+        {
+            string path = WebUtility.HtmlDecode(m.Groups[1].Value);
+            int slash = path.IndexOf('/');
+            if (slash <= 0 || slash >= path.Length - 1) continue;
+            string tagPart = path.Substring(0, slash);
+            string fileName = path.Substring(slash + 1);
+            if (fileName.Contains("/")) continue;
+            fileName = Uri.UnescapeDataString(fileName);
+            if (!fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) continue;
+            if (info.Assets.Any(a => string.Equals(a.Name, fileName, StringComparison.OrdinalIgnoreCase))) continue;
+            string encodedTag = tagPart.Contains("%") ? tagPart : Uri.EscapeDataString(tagPart);
+            info.Assets.Add(new ReleaseAsset
+            {
+                Name = fileName,
+                Url = $"https://github.com/{owner}/{repo}/releases/download/{encodedTag}/{Uri.EscapeDataString(fileName)}"
+            });
+        }
     }
 
     static string StripHtml(string html)
