@@ -157,7 +157,7 @@ internal static class UpdateManager
             if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
         }
         catch { }
-        return "1.3.1-beta.2";
+        return "1.4.0";
     }
 
     // ------------------------------------------------------------------ 服务器配置 / 公告

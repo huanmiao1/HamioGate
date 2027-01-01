@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using SMAPIGameLoader.Launcher;
 using SMAPIGameLoader.Nexus;
 
 namespace SMAPIGameLoader.Nexus;
@@ -62,7 +63,7 @@ public sealed class ModInstallService
             await DownloadFileAsync(url, zipPath, progress, ct).ConfigureAwait(false);
             progress?.Report(100);
             // 解压和复制是同步 IO，放到线程池，避免大包卡住 Avalonia UI 线程。
-            return await Task.Run(() => ImportZip(zipPath, file, ct), ct).ConfigureAwait(false);
+            return await Task.Run(() => ImportZip(zipPath, file, mod?.Name, ct), ct).ConfigureAwait(false);
         }
         finally
         {
@@ -91,56 +92,47 @@ public sealed class ModInstallService
         }
     }
 
-    ModInstallResult ImportZip(string zipPath, NexusFile file, CancellationToken ct)
+    ModInstallResult ImportZip(string zipPath, NexusFile file, string modTitle, CancellationToken ct)
     {
-        var staging = Path.Combine(Path.GetTempPath(), "hamiogate-nexus-stage", Guid.NewGuid().ToString("N"));
+        // 与下载中心/安装目标选择器走同一套规划：多模组包（如 SVE 内含多个模组文件夹）
+        // 全部安装并统一套一层外层文件夹，不再只搬第一个模组、其余丢失。
+        var staging = Path.Combine(FileTool.ExternalFilesDir, ".hg-staging",
+            Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
-            using (var archive = ZipFile.OpenRead(zipPath))
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var relative = entry.FullName.Replace('\\', '/').TrimStart('/');
-                    if (string.IsNullOrWhiteSpace(relative) || relative.EndsWith("/", StringComparison.Ordinal))
-                        continue;
-
-                    var full = Path.GetFullPath(Path.Combine(staging, relative));
-                    if (!full.StartsWith(Path.GetFullPath(staging) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                        throw new InvalidDataException("压缩包包含非法路径，已中止导入。");
-
-                    Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-                    entry.ExtractToFile(full, true);
-                }
-            }
-
-            var manifest = Directory.EnumerateFiles(staging, "manifest.json", SearchOption.AllDirectories)
-                .OrderBy(p => p.Count(c => c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar))
-                .FirstOrDefault();
-            if (manifest == null)
+            ModPackagePlanner.ExtractZipSafe(zipPath, staging, ct);
+            ModPackagePlanner.ExpandNestedModZips(staging, ct);
+            var units = ModPackagePlanner.CollectInstallableUnits(staging);
+            if (units.Count == 0)
                 throw new InvalidDataException("压缩包内没有找到 manifest.json，可能不是 SMAPI 模组包。");
 
-            var manifestDir = Path.GetDirectoryName(manifest)!;
-            var modName = ReadManifestName(manifest);
-            var uniqueId = ReadManifestUniqueId(manifest);
-            var version = ReadManifestVersion(manifest);
-            var targetName = manifestDir.Equals(staging, StringComparison.OrdinalIgnoreCase)
-                ? SanitizeFileName(modName.Length > 0 ? modName : Path.GetFileNameWithoutExtension(zipPath), "Mod")
-                : SanitizeFileName(Path.GetFileName(manifestDir), "Mod");
+            string fallbackName = modTitle;
+            if (string.IsNullOrWhiteSpace(fallbackName))
+                fallbackName = Path.GetFileNameWithoutExtension(
+                    string.IsNullOrWhiteSpace(file.FileName) ? file.Name : file.FileName);
+            string backupRoot = Path.Combine(FileTool.ExternalFilesDir, ".hg-mod-backups",
+                DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" +
+                Guid.NewGuid().ToString("N").Substring(0, 4));
+            var summary = ModPackagePlanner.PlaceUnits(
+                units, staging, _modsRoot, _modsRoot, fallbackName, backupRoot, ct);
+            if (summary.Units.Count == 0)
+                throw new InvalidDataException("模组解压后没有可安装的目录。");
 
-            Directory.CreateDirectory(_modsRoot);
-            var target = Path.Combine(_modsRoot, targetName);
-            target = MakeUniqueDirectory(target);
-            if (manifestDir.Equals(staging, StringComparison.OrdinalIgnoreCase))
-                Directory.Move(staging, target);
-            else
-                Directory.Move(manifestDir, target);
+            var first = summary.Units[0];
+            string mfPath = Path.Combine(first.Dir, "manifest.json");
+            string manifestName = ReadManifestName(mfPath);
+            string uniqueId = ReadManifestUniqueId(mfPath);
+            string version = ReadManifestVersion(mfPath);
+            FileTool.ClearCache();
 
+            string cleanName = string.IsNullOrWhiteSpace(manifestName)
+                ? (string.IsNullOrWhiteSpace(first.Name) ? Path.GetFileName(first.Dir) : first.Name)
+                : manifestName;
             return new ModInstallResult
             {
-                ModDirectory = target,
-                ModName = string.IsNullOrWhiteSpace(modName) ? targetName : modName,
+                ModDirectory = first.Dir,
+                ModName = cleanName,
                 UniqueId = uniqueId,
                 Version = version
             };

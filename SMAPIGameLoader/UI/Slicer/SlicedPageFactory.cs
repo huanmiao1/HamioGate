@@ -393,6 +393,19 @@ internal static class SlicedPageFactory
         var actionHost = land ? sideCol : container;
         actionHost.AddView(SectionTitle(act, "诊断与分享", land ? 2 : 10), RowLp(act, land ? 2 : 10, 6));
 
+        try
+        {
+            var aiLogRow = FrostKit.GlassRow(act, "AI 分析 SMAPI 日志",
+                "本地规则秒查跳过与报错，一键让 AI 流式分析",
+                Resource.Drawable.ic_ai_sparkle,
+                () => SMAPIGameLoader.Ai.AiLogAnalyzerLauncher.Show(act),
+                null, 58f);
+            actionHost.AddView(aiLogRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { BottomMargin = SlicerKit.Dp(act, 9) });
+        }
+        catch (Exception ex) { Console.WriteLine("AI log row err: " + ex); }
+
         var diagBtn = MakeDiagnosticButton(act);
         var diagLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, SlicerKit.Dp(act, 48));
         diagLp.BottomMargin = SlicerKit.Dp(act, 9);

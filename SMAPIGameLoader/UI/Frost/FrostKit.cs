@@ -119,7 +119,9 @@ internal static class FrostKit
         tv.Gravity = GravityFlags.Center;
         tv.SetPadding(Dp(c, 14), 0, Dp(c, 14), 0);
         // 关键：外层没给固定高度时（如整行主按钮）按 heightDp 撑起胶囊高度，避免缩成一条细线
+        // 注意：TextView.SetMinHeight 只约束文本排版高度，WrapContent 测量时不会撑起视图，必须用 View.SetMinimumHeight。
         tv.SetMinHeight(Dp(c, heightDp));
+        tv.SetMinimumHeight(Dp(c, heightDp));
         tv.SetSingleLine(true);
         tv.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
         tv.Clickable = true;

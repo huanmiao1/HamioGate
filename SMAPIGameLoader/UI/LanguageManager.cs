@@ -3661,6 +3661,187 @@ internal static class LanguageManager
         Add("版本与整合包", "Versions & modpacks", "バージョンとパック", "เวอร์ชันและปกม็อด", "버전 및 모드팩", "版本與整合包", "版本與整合包", "Versiones y packs");
         Add("主菜单", "Home", "メニュー", "เมนูหลัก", "메인 메뉴", "主選單", "主選單", "Inicio");
         Add("设置", "Settings", "設定", "การตั้งค่า", "설정", "設定", "設定", "Ajustes");
+        void AddAi(string key, string en, string ja, string th, string ko, string es)
+        {
+            Add(key, en, ja, th, ko, ToTraditional(key), ToTraditional(key), es);
+        }
+        AddAi("已装(可选)", "Installed (opt.)", "導入済（任意）", "ติดตั้งแล้ว (ตัวเลือก)", "설치됨(선택)", "Instalado (opc.)");
+        AddAi("AI 助手", "AI Assistant", "AIアシスタント", "ผู้ช่วย AI", "AI 어시스턴트", "Asistente IA");
+        AddAi("AI 模型", "AI Models", "AIモデル", "โมเดล AI", "AI 모델", "Modelos IA");
+        AddAi("模型", "Models", "モデル", "โมเดล", "모델", "Modelos");
+        AddAi("模型管理", "Model Settings", "モデル管理", "ตั้งค่าโมเดล", "모델 관리", "Gestionar modelos");
+        AddAi("复制错误", "Copy Error", "エラー文をコピー", "คัดลอกข้อผิดพลาด", "오류 복사", "Copiar error");
+        AddAi("已复制错误信息", "Error copied", "エラーをコピーしました", "คัดลอกข้อผิดพลาดแล้ว", "오류가 복사되었습니다", "Error copiado");
+        AddAi("缺失前置", "Missing deps", "前提不足", "ขาดตัวตั้งต้น", "선행모드 누락", "Faltan req.");
+        AddAi("模组目录概览（实时扫描 Mods 目录）", "Mod folder overview (live scan)", "Modフォルダ概要（リアルタイム）", "ภาพรวมโฟลเดอร์ Mod (สแกนสด)", "모드 폴터 개요 (실시간 스캔)", "Resumen de Mods (en vivo)");
+        AddAi("上次没有收到模型正文（接口可能返回为空或中断了），可点击下方「重试」重新生成。", "No text was received last time (empty or interrupted response). Tap Retry below.", "前回の応答が空でした。「再試行」を押してください。", "ไม่ได้รับข้อความตอบกลับ กดลองใหม่ด้านล่าง", "응답 본문을 받지 못했습니다. 아래 다시 시도를 누르세요.", "No se recibió texto. Toca Reintentar abajo.");
+        AddAi("问模组、缺前置、报错、礼物攻略…", "Ask about mods, deps, errors, gifts…", "Mod・前提・エラー・贈り物について聞く…", "ถามเกี่ยวกับ Mod ของขาด เซฟโปรแกรม ของขวัญ…", "모드·의존성·오류·선물 질문…", "Pregunta sobre Mods, errores, regalos…");
+        AddAi("失败", "Failed", "失敗", "ล้มเหลว", "실패", "Fallido");
+        AddAi("模型设置", "Model Settings", "モデル設定", "ตั้งค่าโมเดล", "모델 설정", "Ajustes de modelo");
+        AddAi("多模型切换 · 思考档位 · Key 仅存本机", "Multi-model · Thinking levels · Keys stay local", "複数モデル・思考レベル・キーは端末のみ", "หลายโมเดล · ระดับการคิด · คีย์อยู่ในเครื่อง", "멀티 모델 · 사고 레벨 · 키는 기기에만 저장", "Multi-modelo · Niveles de pensamiento · Claves locales");
+        AddAi("模组问答 · 前置自检 · 联网搜索 · 日志分析", "Mod Q&A · Deps check · Web search · Log analysis", "Mod質問・依存確認・Web検索・ログ解析", "ถามตอบ Mod · ตรวจแพ็กเกจ · ค้นหาเว็บ · วิเคราะห์ล็อก", "모드 Q&A · 의존성 검사 · 웹검색 · 로그 분석", "Preguntas Mods · Dependencias · Web · Registros");
+        AddAi("启用 AI 助手", "Enable AI Assistant", "AIアシスタントを有効化", "เปิดใช้ผู้ช่วย AI", "AI 어시스턴트 켜기", "Activar asistente IA");
+        AddAi("已开启：可在对话中问答模组、前置与攻略，支持联网搜索", "Enabled: ask about mods, deps & guides with web search", "有効：Mod・依存関係・攻略をWeb検索付きで質問可能", "เปิดอยู่: ถามเรื่อง Mod แพ็กเกจ และคู่มือได้พร้อมค้นหาเว็บ", "켜짐: 모드, 선행모드, 공략 질문 및 웹검색 가능", "Activado: preguntas sobre mods, dependencias y guías con web");
+        AddAi("已关闭：暂停 AI 回答；本地规则诊断与模型测试仍可使用", "Disabled: AI paused; local diagnostics & tests still work", "オフ：AI回答を停止。ローカル診断と接続テストは利用可", "ปิดอยู่: หยุดตอบ AI แต่ยังใช้การวินิจฉัยในเครื่องได้", "꺼짐: AI 답변 중지, 로컬 진단 및 모델 테스트 가능", "Desactivado: IA en pausa; diagnóstico local disponible");
+        AddAi("已保存模型", "Saved models", "保存済みモデル", "โมเดลที่บันทึก", "저장된 모델", "Modelos guardados");
+        AddAi("点卡片切换当前模型", "Tap a card to switch model", "カードをタップして切替", "แตะการ์ดเพื่อสลับโมเดล", "카드를 눌러 모델 전환", "Toca una tarjeta para cambiar");
+        AddAi("当前", "Active", "現在", "ปัจจุบัน", "현재", "Actual");
+        AddAi("测试", "Test", "テスト", "ทดสอบ", "테스트", "Probar");
+        AddAi("测试中…", "Testing…", "テスト中…", "กำลังทดสอบ…", "테스트 중…", "Probando…");
+        AddAi("测试连接", "Test connection", "接続テスト", "ทดสอบการเชื่อมต่อ", "연결 테스트", "Probar conexión");
+        AddAi("编辑", "Edit", "編集", "แก้ไข", "편집", "Editar");
+        AddAi("删除", "Delete", "削除", "ลบ", "삭제", "Eliminar");
+        AddAi("删除模型", "Delete model", "モデルを削除", "ลบโมเดล", "모델 삭제", "Eliminar modelo");
+        AddAi("+ 添加模型", "+ Add Model", "+ モデル追加", "+ เพิ่มโมเดล", "+ 모델 추가", "+ Añadir modelo");
+        AddAi("+ 添加模型 / 模型管理", "+ Add model / Manage models", "+ モデル追加・管理", "+ เพิ่ม/จัดการโมเดล", "+ 모델 추가 / 관리", "+ Añadir / Gestionar modelos");
+        AddAi("添加 AI 模型", "Add AI model", "AIモデルを追加", "เพิ่มโมเดล AI", "AI 모델 추가", "Añadir modelo IA");
+        AddAi("编辑模型", "Edit model", "モデルを編集", "แก้ไขโมเดล", "모델 편집", "Editar modelo");
+        AddAi("保存并使用", "Save & Use", "保存して使用", "บันทึกและใช้งาน", "저장 후 사용", "Guardar y usar");
+        AddAi("选择服务商预设（自动填接口地址与模型）", "Choose a provider preset (fills Base URL & model)", "提供元プリセットを選択（URLとモデルを自動入力）", "เลือกผู้ให้บริการ (กรอก URL และโมเดลอัตโนมัติ)", "제공사 프리셋 선택 (URL·모델 자동 입력)", "Elige proveedor (rellena URL y modelo)");
+        AddAi("名称（可自定义）", "Name (optional)", "名前（任意）", "ชื่อ (ไม่บังคับ)", "이름 (선택)", "Nombre (opcional)");
+        AddAi("接口地址（Base URL）", "Base URL", "ベースURL (Base URL)", "Base URL", "Base URL", "URL base");
+        AddAi("模型名称（Model）", "Model name (Model)", "モデル名 (Model)", "ชื่อโมเดล (Model)", "모델 이름 (Model)", "Nombre del modelo");
+        AddAi("API Key", "API Key", "APIキー", "คีย์ API", "API 키", "Clave API");
+        AddAi("显示", "Show", "表示", "แสดง", "표시", "Mostrar");
+        AddAi("隐藏", "Hide", "非表示", "ซ่อน", "숨기기", "Ocultar");
+        AddAi("粘贴", "Paste", "貼り付け", "วาง", "붙여넣기", "Pegar");
+        AddAi("思考模式（默认关闭思考，回复更快、Token 更省）", "Thinking mode (off by default: faster & fewer tokens)", "思考モード（初期値オフで高速・トークン節約）", "โหมดคิด (ปิดเป็นค่าเริ่มต้นเพื่อความเร็วและประหยัด Token)", "사고 모드 (기본 꺼짐: 더 빠르고 토큰 절약)", "Modo de pensamiento (apagado: más rápido y ahorra tokens)");
+        AddAi("关闭思考（推荐）", "Off (Recommended)", "オフ（推奨）", "ปิด (แนะนำ)", "끄기 (권장)", "Apagado (recomendado)");
+        AddAi("轻度思考", "Low", "低思考", "คิดน้อย", "낮은 사고", "Pensamiento bajo");
+        AddAi("深度思考", "High", "高思考", "คิดลึก", "깊은 사고", "Pensamiento alto");
+        AddAi("最高强度", "Max", "最大強度", "สูงสุด", "최대", "Máximo");
+        AddAi("还没有添加模型", "No models added yet", "モデルが未追加です", "ยังไม่ได้เพิ่มโมเดล", "아직 추가된 모델이 없습니다", "Aún no hay modelos");
+        AddAi("还没有添加模型，点击下方添加。", "No models yet. Tap below to add one.", "モデルがありません。下から追加してください。", "ยังไม่มีโมเดล กดด้านล่างเพื่อเพิ่ม", "모델이 없습니다. 아래에서 추가하세요.", "Sin modelos. Añade uno abajo.");
+        AddAi("自定义模型名，按服务商文档填写", "Custom model name (check provider docs)", "カスタムモデル名（提供元の仕様に従う）", "กรอกชื่อโมเดลตามเอกสารผู้ให้บริการ", "제공사 문서에 맞춰 모델명 입력", "Nombre personalizado según proveedor");
+        AddAi("去添加 / 管理模型", "Add / Manage Models", "モデルを追加・管理", "เพิ่ม / จัดการโมเดล", "모델 추가 / 관리", "Añadir / Gestionar modelos");
+        AddAi("去添加模型", "Add Model", "モデルを追加", "เพิ่มโมเดล", "모델 추가", "Añadir modelo");
+        AddAi("管理 / 配置模型", "Manage / Configure Models", "モデル管理・設定", "จัดการ / ตั้งค่าโมเดล", "모델 관리 / 설정", "Gestionar / Configurar");
+        AddAi("开启 AI", "Turn On AI", "AIを有効化", "เปิด AI", "AI 켜기", "Activar IA");
+        AddAi("AI 正在回复，请稍候或先点「停止」", "AI is replying. Please wait or tap Stop.", "AIが回答中です。待つか「停止」を押してください。", "AI กำลังตอบ รอสักครู่หรือกดหยุด", "AI가 답변 중입니다. 기다리거나 중지를 누르세요.", "La IA está respondiendo. Espera o pulsa Detener.");
+        AddAi("发送", "Send", "送信", "ส่ง", "보낸", "Enviar");
+        AddAi("停止", "Stop", "停止", "หยุด", "정지", "Detener");
+        AddAi("停止中…", "Stopping…", "停止中…", "กำลังหยุด…", "중지 중…", "Deteniendo…");
+        AddAi("停止生成", "Stop generating", "生成を停止", "หยุดสร้าง", "생성 중지", "Detener generación");
+        AddAi("重试", "Retry", "再試行", "ลองใหม่", "재시도", "Reintentar");
+        AddAi("复制", "Copy", "コピー", "คัดลอก", "복사", "Copiar");
+        AddAi("关闭思考重试", "Retry without thinking", "思考オフで再試行", "ลองใหม่โดยปิดการคิด", "사고 끄고 재시도", "Reintentar sin pensar");
+        AddAi("清空", "Clear", "消去", "ล้าง", "비우기", "Limpiar");
+        AddAi("清空当前对话？", "Clear this conversation?", "会話をクリアしますか？", "ล้างการสนทนานี้?", "이 대화를 비우시겠습니까?", "¿Borrar conversación?");
+        AddAi("将清空本页聊天记录（不会影响已保存的模型和 API Key）。", "This clears chat history only. Saved models and API keys stay intact.", "このページの履歴のみ消去します。モデルとAPIキーは残ります。", "ล้างเฉพาะประวัติแชต โมเดลและคีย์ API จะไม่หาย", "채팅 기록만 지웁니다. 모델과 API 키는 유지됩니다.", "Solo borra el historial; modelos y claves se conservan.");
+        AddAi("联网", "Web", "Web検索", "ค้นหาเว็บ", "웹검색", "Web");
+        AddAi("联网 ✓", "Web On", "Web有効", "เปิดเว็บ", "웹 켬", "Web sí");
+        AddAi("联网 关", "Web Off", "Webオフ", "ปิดเว็บ", "웹 끔", "Web no");
+        AddAi("自检·缺失前置", "Check missing deps", "必須Modの不足確認", "เช็คแพ็กเกจขาด", "필수 선행모드 확인", "Faltan deps");
+        AddAi("自检·异常重复", "Check issues & dupes", "異常・重複の確認", "เช็คข้อผิดพลาด/ซ้ำ", "오류·중복 검사", "Revisar fallos");
+        AddAi("自检·模组概览", "Mod overview", "Mod一覧の概要", "ภาพรวม Mod", "모드 개요", "Resumen mods");
+        AddAi("SMAPI 日志分析", "SMAPI Log Analysis", "SMAPIログ解析", "วิเคราะห์ล็อก SMAPI", "SMAPI 로그 분석", "Análisis SMAPI");
+        AddAi("AI 分析 SMAPI 日志", "AI Analyse SMAPI Logs", "AIでSMAPIログ解析", "ให้ AI วิเคราะห์ล็อก SMAPI", "AI로 SMAPI 로그 분석", "Analizar SMAPI con IA");
+        AddAi("本地规则秒查跳过与报错，一键让 AI 流式分析", "Instant local checks + one-tap AI log analysis", "ローカル即時診断とワンタップAIログ解析", "ตรวจสอบในเครื่องทันที + วิเคราะห์ด้วย AI", "로컬 즉시 진단 + 원탭 AI 로그 분석", "Diagnóstico local instantáneo + análisis con IA");
+        AddAi("本地规则诊断（即时）", "Local diagnostics (instant)", "ローカル診断（即時）", "การวินิจฉัยในเครื่อง (ทันที)", "로컬 진단 (즉시)", "Diagnóstico local (instantáneo)");
+        AddAi("本地规则诊断免费秒出 · AI 深度分析按需点击（不自动消耗 Token）", "Free instant local check. Tap for AI analysis (uses tokens only when tapped).", "ローカル診断は無料即時。AI解析はタップした時だけトークン消費。", "ตรวจสอบในเครื่องฟรีทันที กดปุ่มเพื่อให้ AI วิเคราะห์ (ใช้ Token เมื่อกดเท่านั้น)", "로컬 진단은 무료 즉시 확인. AI 분석은 누를 때만 토큰 소모.", "Diagnóstico local gratuito. Pulsa para análisis IA (usa tokens al pulsar).");
+        AddAi("本地规则秒查跳过/报错，可一键让 AI 流式分析并给修复建议", "Instant local skip/error check, plus streaming AI fixes on demand", "スキップやエラーを即時チェック、AIが修復案を提示", "เช็ค Mod ข้ามและข้อผิดพลาดทันที พร้อมให้ AI แนะนำวิธีแก้", "건너뜀/오류 즉시 검사 및 AI 수정 제안", "Revisión instantánea de fallos + sugerencias con IA");
+        AddAi("AI 深度分析", "AI Deep Analysis", "AI詳細解析", "การวิเคราะห์ AI แบบละเอียด", "AI 심층 분석", "Análisis profundo IA");
+        AddAi("复制精简日志", "Copy compact log", "簡略ログをコピー", "คัดลอกล็อกแบบย่อ", "요약 로그 복사", "Copiar registro resumido");
+        AddAi("复制完整日志", "Copy full log", "フルログをコピー", "คัดลอกล็อกทั้งหมด", "전체 로그 복사", "Copiar registro completo");
+        AddAi("交给 DeepSeek 网页分析", "Analyse on DeepSeek Web", "DeepSeek Webで解析", "ส่งให้ DeepSeek เว็บวิเคราะห์", "DeepSeek 웹으로 분석", "Analizar en DeepSeek Web");
+        AddAi("复制分析结果", "Copy result", "解析結果をコピー", "คัดลอกผลการวิเคราะห์", "분석 결과 복사", "Copiar resultado");
+        AddAi("开始 AI 深度分析", "Start AI Analysis", "AI解析を開始", "เริ่มวิเคราะห์ AI", "AI 분석 시작", "Iniciar análisis IA");
+        AddAi("重新 AI 分析", "Re-run AI Analysis", "AI解析を再実行", "วิเคราะห์ AI อีกครั้ง", "AI 재분석", "Repetir análisis IA");
+        AddAi("配置模型以启用 AI 分析", "Configure model for AI analysis", "AI解析のためにモデルを設定", "ตั้งค่าโมเดลเพื่อใช้การวิเคราะห์ AI", "AI 분석을 위해 모델 설정", "Configurar modelo para IA");
+        AddAi("去添加模型 / 模型管理", "Add / Manage Models", "モデル追加・管理", "เพิ่ม / จัดการโมเดล", "모델 추가 / 관리", "Añadir / Gestionar modelos");
+        AddAi("切换当前模型", "Switch Active Model", "使用中のモデルを切替", "สลับโมเดลที่ใช้งาน", "사용 모델 전환", "Cambiar modelo activo");
+        AddAi("切换当前模型（当前无 Key）", "Switch model", "モデル切替", "สลับโมเดล", "모델 전환", "Cambiar modelo");
+        AddAi("免费本地能力（无需 API Key，立即可用）", "Free local tools (no API Key needed, instant)", "無料ローカル機能（APIキー不要・即座に結果）", "เครื่องมือในเครื่องฟรี (ไม่ต้องใช้คีย์ API ได้ผลทันที)", "무료 로컬 기능 (API 키 불필요, 즉시 확인)", "Herramientas locales gratis (sin clave API, al instante)");
+        AddAi("AI 对话试试问（需先配置模型 Key）", "Try asking the AI (requires a model API Key)", "AIに質問してみる（モデルのAPIキーが必要）", "ลองถาม AI (ต้องมีคีย์ API ของโมเดลก่อน)", "AI에게 물어보기 (모델 API 키 필요)", "Prueba a preguntar (requiere clave API)");
+        AddAi("你好，我是 HamioGate AI 助手", "Hi, I'm the HamioGate AI Assistant", "こんにちは、HamioGate AIアシスタントです", "สวัสดี ฉันคือผู้ช่วย AI ของ HamioGate", "안녕하세요, HamioGate AI 어시스턴트입니다", "Hola, soy el asistente IA de HamioGate");
+        AddAi("可以帮你查模组用法和缺失前置、推荐好用的星露谷模组、解答 NPC 礼物喜好和游戏攻略，还能联网搜索资料、自动分析 SMAPI 报错日志。\\n回答里提到的本地模组（蓝色链接）点一下就能看详情与缺失依赖，推荐模组可直接打开内置 Nexus 页面。", "I can help with mod usage and missing dependencies, recommend handy Stardew mods, answer NPC gift favorites and gameplay questions, search the web, and automatically analyze SMAPI error logs.\\nLocal mods in answers (blue links) open details and missing deps on tap; recommended mods open the built-in Nexus page.", "Modの使い方や不足している前提Modの確認、おすすめのスターデューバレーMod、NPCの好物や攻略の質問、Web検索、SMAPIエラーログの自動分析ができます。\\n回答内のローカルMod（青いリンク）をタップすると詳細と不足している前提を確認でき、おすすめModは内蔵Nexusページを直接開けます。", "ช่วยตรวจการใช้งาน Mod และตัวตั้งต้นที่ขาด แนะนำ Mod Stardew ที่好用 ตอบเรื่องของขวัญที่ NPC ชอบและวิธีเล่น ค้นหาเว็บ และวิเคราะห์บันทึกข้อผิดพลาด SMAPI อัตโนมัติ\\nMod ในเครื่องที่กล่าวถึงในคำตอบ (ลิงก์สีน้ำเงิน) แตะเพื่อดูรายละเอียดและตัวตั้งต้นที่ขาด Mod ที่แนะนำเปิดหน้า Nexus ในแอปได้ทันที", "모드 사용법과 누락된 선행 모드 확인, 유용한 스타듀 밸리 모드 추천, NPC 선물 취향과 공략 질문, 웹 검색, SMAPI 오류 로그 자동 분석을 도와드려요.\\n답변에 나온 로컬 모드(파란 링크)를 탭하면 상세 정보와 누락된 선행 모드를 볼 수 있고, 추천 모드는 내장 Nexus 페이지로 바로 열립니다.", "Puedo ayudarte con el uso de mods y dependencias que faltan, recomendar mods útiles de Stardew, resolver dudas sobre regalos de NPC y guías, buscar en la web y analizar automáticamente los registros de errores de SMAPI.\\nLos mods locales mencionados en las respuestas (enlaces azules) abren sus detalles y dependencias al tocarlos; los mods recomendados abren la página de Nexus integrada.");
+        AddAi("检查缺失前置", "Check missing deps", "必須Mod不足を確認", "เช็คแพ็กเกจขาด", "선행모드 누락 확인", "Revisar dependencias");
+        AddAi("模组异常与重复", "Mod issues & duplicates", "Modの異常と重複", "ข้อผิดพลาดและ Mod ซ้ำ", "모드 오류와 중복", "Fallos y duplicados");
+        AddAi("模组数量概览", "Mod count overview", "Mod数の概要", "จำนวน Mod โดยสรุป", "모드 수량 개요", "Resumen de mods");
+        AddAi("打开 SMAPI 日志 AI 分析", "Open SMAPI Log AI Analyzer", "SMAPIログAI解析を開く", "เปิดการวิเคราะห์ล็อก SMAPI ด้วย AI", "SMAPI 로그 AI 분석 열기", "Abrir análisis IA de SMAPI");
+        AddAi("示例提示词", "Example prompts", "質問例", "ตัวอย่างคำถาม", "예시 질문", "Ejemplos");
+        AddAi("启用", "Enabled", "有効", "เปิดใช้", "활성", "Activado");
+        AddAi("停用", "Disabled", "無効", "ปิดใช้", "비활성", "Desactivado");
+        AddAi("异常", "Error", "異常", "ผิดปกติ", "오류", "Error");
+        AddAi("模组页管理", "Manage in Mods tab", "Modページで管理", "จัดการในแท็บ Mod", "모드 탭에서 관리", "Gestionar en Mods");
+        AddAi("Nexus 详情页", "Nexus Details", "Nexus詳細ページ", "รายละเอียด Nexus", "Nexus 상세 페이지", "Detalles en Nexus");
+        AddAi("去下载", "Get", "入手", "ดาวน์โหลด", "다운로드", "Descargar");
+        AddAi("已安装", "Installed", "導入済み", "ติดตั้งแล้ว", "설치됨", "Instalado");
+        AddAi("已停用", "Disabled", "無効化済み", "ถูกปิดใช้งาน", "비활성화됨", "Desactivado");
+        AddAi("未安装", "Not installed", "未導入", "ยังไม่ติดตั้ง", "미설치", "No instalado");
+        AddAi("未填写 API Key", "API Key missing", "APIキー未入力", "ยังไม่กรอกคีย์ API", "API 키 없음", "Falta API Key");
+        AddAi("API Key 已保存", "API Key saved", "APIキー保存済み", "บันทึกคีย์ API แล้ว", "API 키 저장됨", "Clave API guardada");
+        AddAi("该模组没有声明前置依赖。", "This mod declares no dependencies.", "このModに依存関係はありません。", "Mod นี้ไม่มีการประกาศแพ็กเกจที่ต้องใช้", "이 모드는 필수 선행모드가 없습니다.", "Este mod no declara dependencias.");
+        AddAi("需要它的模组（点击看详情）：", "Mods requiring it (tap for details):", "必要としているMod（タップで詳細）：", "Mod ที่ต้องใช้ (แตะดูรายละเอียด):", "필요로 하는 모드 (눌러서 상세 보기):", "Mods que lo requieren (toca para ver):");
+        AddAi("前往模组页查看与管理 ›", "Open Mods tab to view & manage ›", "Modページで表示・管理 ›", "ไปที่แท็บ Mod เพื่อดูและจัดการ ›", "모드 탭에서 보기 및 관리 ›", "Ver y gestionar en pestaña Mods ›");
+        AddAi("模组目录概览（实时扫描当前 Mods 目录）", "Mod folder overview (live scan of Mods folder)", "Modフォルダ概要（現在のModsをリアルタイム走査）", "สรุปโฟลเดอร์ Mod (สแกนโฟลเดอร์ Mods ปัจจุบัน)", "모드 폴더 개요 (현재 Mods 폴더 실시간 스캔)", "Resumen de carpeta Mods (escaneo en vivo)");
+        AddAi("模组总数", "Total mods", "Mod合計", "Mod ทั้งหมด", "전체 모드", "Total mods");
+        AddAi("已启用", "Enabled", "有効数", "เปิดใช้", "활성화", "Activos");
+        AddAi("缺失前置数", "Missing deps", "不足Mod数", "แพ็กเกจที่ขาด", "누락된 선행모드", "Deps faltantes");
+        AddAi("收起", "Show less", "折りたたむ", "ย่อลง", "접기", "Ver menos");
+        AddAi("正在读取日志…", "Reading log…", "ログを読み込み中…", "กำลังอ่านล็อก…", "로그 읽는 중…", "Leyendo registro…");
+        AddAi("准备请求模型…", "Preparing request…", "モデルへリクエスト準備中…", "กำลังเตรียมส่งคำขอ…", "모델 요청 준비 중…", "Preparando petición…");
+        AddAi("正在发送测试请求…", "Sending test request…", "テストリクエスト送信中…", "กำลังส่งคำขอทดสอบ…", "테스트 요청 전송 중…", "Enviando petición de prueba…");
+        AddAi("正在连接模型…", "Connecting to model…", "モデルに接続中…", "กำลังเชื่อมต่อโมเดล…", "모델에 연결 중…", "Conectando al modelo…");
+        AddAi("正在思考与生成…", "Thinking & generating…", "思考と生成中…", "กำลังคิดและสร้างคำตอบ…", "생각하고 생성 중…", "Pensando y generando…");
+        AddAi("✓ 分析完成", "✓ Analysis complete", "✓ 解析完了", "✓ วิเคราะห์เสร็จสิ้น", "✓ 분석 완료", "✓ Análisis completado");
+        AddAi("分析未完成", "Analysis incomplete", "解析未完了", "วิเคราะห์ยังไม่สำเร็จ", "분석 미완료", "Análisis incompleto");
+        AddAi("已停止", "Stopped", "停止しました", "หยุดแล้ว", "중지됨", "Detenido");
+        AddAi("已停止生成", "Generation stopped", "生成を停止しました", "หยุดการสร้างแล้ว", "생성을 중지했습니다", "Generación detenida");
+        AddAi("连接失败", "Connection failed", "接続失敗", "เชื่อมต่อล้มเหลว", "연결 실패", "Conexión fallida");
+        AddAi("无法识别的链接", "Unrecognized link", "認識できないリンク", "ลิงก์ที่ไม่รู้จัก", "인식할 수 없는 링크", "Enlace no reconocido");
+        AddAi("打开链接失败", "Failed to open link", "リンクを開けませんでした", "เปิดลิงก์ไม่สำเร็จ", "링크 열기 실패", "No se pudo abrir el enlace");
+        AddAi("没有找到可以打开该链接的应用", "No app available to open this link", "リンクを開けるアプリがありません", "ไม่พบแอปที่เปิดลิงก์นี้ได้", "링크를 열 수 있는 앱이 없습니다", "No hay app para abrir el enlace");
+        AddAi("读取剪贴板失败", "Could not read clipboard", "クリップボードを読み取れません", "อ่านคลิปบอร์ดไม่ได้", "클립보드를 읽을 수 없습니다", "No se pudo leer el portapapeles");
+        AddAi("没有可复制的内容", "Nothing to copy", "コピーする内容がありません", "ไม่มีเนื้อหาให้คัดลอก", "복사할 내용이 없습니다", "No hay nada que copiar");
+        AddAi("已复制", "Copied", "コピーしました", "คัดลอกแล้ว", "복사됨", "Copiado");
+        AddAi("已复制到剪贴板", "Copied to clipboard", "クリップボードにコピーしました", "คัดลอกไปยังคลิปบอร์ดแล้ว", "클립보드에 복사했습니다", "Copiado al portapapeles");
+        AddAi("已复制 AI 分析结果", "Copied AI analysis", "AI解析結果をコピーしました", "คัดลอกผล AI แล้ว", "AI 분석 결과 복사됨", "Análisis IA copiado");
+        AddAi("已复制分析提示词与日志（超大已导出 txt）", "Copied prompt & log (large log exported as txt)", "プロンプトとログをコピー（大容量はtxt出力）", "คัดลอกพรอมป์และล็อกแล้ว (ล็อกใหญ่ส่งออกเป็น txt)", "프롬프트와 로그 복사됨 (대용량은 txt 저장)", "Prompt y log copiados (grande exportado a txt)");
+        AddAi("已复制完整日志（超大会自动导出 txt）", "Copied full log (auto-exported to txt if huge)", "フルログをコピー（巨大な場合はtxt出力）", "คัดลอกล็อกทั้งหมดแล้ว (ไฟล์ใหญ่จะส่งออกเป็น txt)", "전체 로그 복사됨 (대용량은 txt 저장)", "Registro completo copiado (txt si es muy grande)");
+        AddAi("已复制精简日志", "Compact log copied", "簡略ログをコピーしました", "คัดลอกล็อกแบบย่อแล้ว", "요약 로그 복사됨", "Registro resumido copiado");
+        AddAi("已复制回答", "Answer copied", "回答をコピーしました", "คัดลอกคำตอบแล้ว", "답변 복사됨", "Respuesta copiada");
+        AddAi("已复制问题", "Question copied", "質問をコピーしました", "คัดลอกคำถามแล้ว", "질문 복사됨", "Pregunta copiada");
+        AddAi("当前日志为空", "Current log is empty", "ログが空です", "ล็อกว่างเปล่า", "로그가 비어 있습니다", "El registro está vacío");
+        AddAi("当前日志文件为空或不存在", "Log file is empty or does not exist", "ログファイルが空か存在しません", "ไฟล์ล็อกว่างหรือไม่มีอยู่", "로그 파일이 비어 있거나 없습니다", "Archivo de log vacío o inexistente");
+        AddAi("请先在模型设置中填写 API Key", "Please enter an API Key in Model Settings first", "先にモデル設定でAPIキーを入力してください", "กรุณากรอกคีย์ API ในตั้งค่าโมเดลก่อน", "모델 설정에서 API 키를 먼저 입력하세요", "Ingresa primero tu clave API en Ajustes");
+        AddAi("请先在模型设置中配置 API Key", "Configure an API Key in Model Settings first", "モデル設定でAPIキーを設定してください", "ตั้งค่าคีย์ API ในตั้งค่าโมเดลก่อน", "모델 설정에서 API 키를 설정하세요", "Configura la clave API en Ajustes");
+        AddAi("请先填写 API Key 再测试连接", "Enter an API Key before testing connection", "接続テストの前にAPIキーを入力してください", "กรอกคีย์ API ก่อนทดสอบการเชื่อมต่อ", "연결 테스트 전에 API 키를 입력하세요", "Escribe la clave API antes de probar");
+        AddAi("请先添加带 API Key 的模型后再发送", "Add a model with an API Key before sending", "送信前にAPIキー付きモデルを追加してください", "เพิ่มโมเดลที่มีคีย์ API ก่อนส่ง", "전송 전에 API 키가 있는 모델을 추가하세요", "Añade un modelo con clave API antes de enviar");
+        AddAi("请先配置模型 API Key", "Please configure a model API Key first", "先にモデルのAPIキーを設定してください", "กรุณาตั้งค่าคีย์ API ของโมเดลก่อน", "먼저 모델 API 키를 설정하세요", "Configura primero la clave API");
+        AddAi("先添加一个带 API Key 的模型（也可直接用下方本地自检）", "Add a model with an API Key first (or use local checks below)", "APIキー付きモデルを追加してください（下のローカルチェックも利用可）", "เพิ่มโมเดลที่มีคีย์ API ก่อน (หรือใช้ตรวจสอบในเครื่องด้านล่าง)", "API 키가 있는 모델을 먼저 추가하세요 (아래 로컬 검사 사용 가능)", "Añade un modelo con clave API (o usa los chequeos locales)");
+        AddAi("AI 助手已关闭，可在上方横幅重新开启", "AI is off. Turn it back on in the banner above.", "AIがオフです。上部バナーからオンにできます。", "AI ปิดอยู่ เปิดได้ที่แถบด้านบน", "AI가 꺼져 있습니다. 상단 배너에서 켤 수 있습니다.", "IA apagada. Enciéndela en el aviso superior.");
+        AddAi("AI 助手已关闭。可点右侧开启，或直接用下方「自检 / 日志分析」本地功能（无需模型 Key）。", "AI is off. Enable it on the right, or use local self-check & log tools below (no API Key needed).", "AIがオフです。右で有効化するか、下のローカル機能を無料で使えます。", "AI ปิดอยู่ กดเปิดทางขวาหรือใช้ฟังก์ชันในเครื่องด้านล่างได้ฟรี", "AI가 꺼져 있습니다. 오른쪽에서 켜거나 아래 로컬 기능을 사용하세요.", "IA apagada. Actívala a la derecha o usa las funciones locales gratis.");
+        AddAi("AI 助手已在设置中关闭", "AI Assistant is disabled in settings", "設定でAIアシスタントがオフになっています", "AI ถูกปิดในการตั้งค่า", "설정에서 AI 어시스턴트가 꺼져 있습니다", "IA desactivada en ajustes");
+        AddAi("AI 助手当前处于关闭状态。上方本地规则诊断仍可正常使用；想开启 AI 分析请点击下方按钮到模型页开启。", "AI is off. Local diagnostics above still work; enable AI in Models to run AI analysis.", "AIはオフです。上のローカル診断は使えます。AI解析するにはモデル設定で有効にしてください。", "AI ปิดอยู่ การวินิจฉัยในเครื่องด้านบนยังใช้ได้ เปิด AI ในหน้าโมเดลเพื่อวิเคราะห์", "AI가 꺼져 있습니다. 위 로컬 진단은 사용 가능하며 AI 분석은 모델 페이지에서 켜세요.", "IA apagada. El diagnóstico local sigue activo; actívala en Modelos.");
+        AddAi("还没有可用的模型 API Key。上方本地规则诊断与复制日志完全免费可用；配置模型 Key 后即可一键让 AI 深入解释报错与给出修复步骤。", "No model API Key yet. Local diagnostics & log copying above are free. Add a Key to unlock AI explanations and fixes.", "APIキー未設定。上のローカル診断とコピーは無料。キーを設定するとAI原因分析が使えます。", "ยังไม่มีคีย์ API การวินิจฉัยและการคัดลอกล็อกข้างบนฟรี เพิ่มคีย์เพื่อใช้ AI อธิบายสาเหตุและวิธีแก้", "모델 API 키가 없습니다. 위 로컬 진단과 로그 복사는 무료이며 키를 추가하면 AI 분석이 가능합니다.", "Sin clave API. El diagnóstico local y copiar logs son gratis; añade una clave para análisis IA.");
+        AddAi("预设 DeepSeek 官方接口（deepseek-flash / deepseek-v4-pro），选「自定义」可接入任意 OpenAI 兼容中转。添加 API Key 后即可对话；不添加 Key 也能直接用本地规则检查缺失前置与日志。", "Ships with the official DeepSeek endpoint (deepseek-flash / deepseek-v4-pro); pick Custom for any OpenAI-compatible relay. Add an API Key to chat, or use local dependency & log checks without a Key.", "DeepSeek公式エンドポイント（deepseek-flash / deepseek-v4-pro）をプリセット。「カスタム」でOpenAI互換リレーも利用可。キーを追加すると会話可能、キーなしでもローカル診断が使えます。", "มีพรีเซ็ต DeepSeek ทางการ (deepseek-flash / deepseek-v4-pro) เลือก กำหนดเอง เพื่อใช้รีเลย์ที่เข้ากันได้กับ OpenAI เพิ่มคีย์เพื่อแชต หรือใช้ตรวจสอบในเครื่องโดยไม่ต้องมีคีย์", "DeepSeek 공식 엔드포인트(deepseek-flash / deepseek-v4-pro) 프리셋 제공. 사용자 지정으로 OpenAI 호환 릴레이 사용 가능. 키를 추가하면 대화 가능, 없어도 로컬 검사 가능.", "Incluye el endpoint oficial de DeepSeek (deepseek-flash / deepseek-v4-pro); elige Personalizado para cualquier relay compatible con OpenAI. Añade una clave para chatear o usa diagnóstico local gratis.");
+        AddAi("模型返回了空内容，建议关闭思考后重试。", "The model returned an empty response. Try again with thinking turned off.", "モデルが空の応答を返しました。思考オフで再試行してください。", "โมเดลตอบกลับว่างเปล่า ลองปิดการคิดแล้วลองใหม่", "모델이 빈 응답을 반환했습니다. 사고를 끄고 다시 시도하세요.", "El modelo devolvió vacío. Reintenta con pensamiento apagado.");
+        AddAi("键", "Key", "キー", "คีย์", "키", "Clave");
+        AddAi("✓ 未发现缺失的必需前置", "✓ No missing required dependencies", "✓ 必須Modの不足はありません", "✓ ไม่พบแพ็กเกจที่จำเป็นขาด", "✓ 필수 선행모드 누락 없음", "✓ Sin dependencias requeridas faltantes");
+        AddAi("✓ 未发现模组解析异常或 UniqueID 重复", "✓ No manifest errors or duplicate UniqueIDs", "✓ manifest異常やUniqueID重複なし", "✓ ไม่พบข้อผิดพลาด manifest หรือ UniqueID ซ้ำ", "✓ manifest 오류나 UniqueID 중복 없음", "✓ Sin errores manifest ni UniqueID duplicados");
+        AddAi("本地规则（免费）", "Local rules (free)", "ローカル判定（無料）", "กฎในเครื่อง (ฟรี)", "로컬 규칙 (무료)", "Reglas locales (gratis)");
+        AddAi("本地实扫", "Live scan", "実機スキャン", "สแกนจริง", "실시간 스캔", "Escaneo real");
+        AddAi("未添加模型", "No model selected", "モデル未選択", "ยังไม่เลือกโมเดล", "모델 미선택", "Sin modelo");
+        AddAi("未获取到搜索结果", "No search results", "検索結果なし", "ไม่พบผลการค้นหา", "검색 결과 없음", "Sin resultados");
+        AddAi("多引擎搜索", "Multi-engine search", "複数エンジン検索", "ค้นหาหลายเอนจิน", "멀티 검색엔진", "Búsqueda multi-motor");
+        AddAi("自检：检查缺失前置", "Self-check: missing dependencies", "セルフチェック：必須Mod不足", "ตรวจสอบ: แพ็กเกจที่ขาด", "자체검사: 누락된 선행모드", "Autocomprobación: deps faltantes");
+        AddAi("自检：模组异常与重复", "Self-check: mod errors & duplicates", "セルフチェック：Mod異常と重複", "ตรวจสอบ: Mod ผิดพลาดและซ้ำ", "자체검사: 모드 오류 및 중복", "Autocomprobación: errores y duplicados");
+        AddAi("自检：模组数量概览", "Self-check: mod overview", "セルフチェック：Mod概要", "ตรวจสอบ: ภาพรวม Mod", "자체검사: 모드 개요", "Autocomprobación: resumen de mods");
+        AddAi("阿比盖尔最喜欢什么礼物？", "What gifts does Abigail love most?", "アビゲイルの好物ギフトは？", "ของขวัญที่ Abigail ชอบที่สุดมีอะไรบ้าง", "애비게일이 가장 좋아하는 선물은?", "¿Qué regalos le encantan a Abigail?");
+        AddAi("帮我看看当前模组有什么冲突或缺前置", "Help check my current mods for conflicts or missing dependencies", "現在のModの競合や不足している依存関係を確認して", "ช่วยตรวจสอบ Mod ปัจจุบันว่ามีข้อขัดแย้งหรือขาดแพ็กเกจไหม", "현재 모드 목록에서 충돌이나 누락된 선행모드를 확인해줘", "Revisa mis mods actuales por conflictos o dependencias faltantes");
+        AddAi("帮我看看当前模组有什么冲突或缺前置（提示词发送用）", "Help check my current mods for conflicts or missing dependencies", "現在のModの競合や不足している依存関係を確認して", "ช่วยตรวจสอบ Mod ปัจจุบันว่ามีข้อขัดแย้งหรือขาดแพ็กเกจไหม", "현재 모드 목록에서 충돌이나 누락된 선행모드를 확인해줘", "Revisa mis mods actuales por conflictos o dependencias faltantes");
+        AddAi("推荐几个好用的功能模组并说明作用", "Recommend a few useful gameplay mods and explain what they do", "おすすめの便利Modをいくつか教えて機能を説明して", "แนะนำ Mod ช่วยเล่นที่ดีสักหน่อยพร้อมอธิบายหน้าที่", "유용한 기능 모드를 몇 개 추천하고 설명해줘", "Recomienda unos mods útiles y explica su función");
+        AddAi("SMAPI 报错怎么分析？", "How do I analyze SMAPI errors?", "SMAPIのエラーはどう分析する？", "วิเคราะห์ข้อผิดพลาด SMAPI ยังไง", "SMAPI 오류는 어떻게 분석하나요?", "¿Cómo analizo errores de SMAPI?");
+        AddAi("正在 7 引擎 + Wiki 联网搜索中…", "Searching 7 web engines + Wiki…", "7つの検索エンジン＋Wikiを検索中…", "กำลังค้นหา 7 เอนจิน + Wiki…", "7개 검색엔진 + Wiki 검색 중…", "Buscando en 7 buscadores + Wiki…");
+        AddAi("模组已删除或改名", "mod removed or renamed", "Mod削除/名前変更", "Mod ถูกลบหรือเปลี่ยนชื่อ", "모드 삭제/이름 변경", "mod eliminado o renombrado");
+        AddAi("未在本地找到该模组（可能已删除或改名）：", "Mod not found locally (may be deleted or renamed):", "ローカルにModが見つかりません（削除・改名の可能性）：", "ไม่พบ Mod ในเครื่อง (อาจถูกลบหรือเปลี่ยนชื่อ):", "로컬에서 모드를 찾을 수 없습니다 (삭제/이름 변경 가능):", "No se encontró el mod (quizá borrado o renombrado):");
+        AddAi("缺失必需前置（{0} 项）", "Missing required dependencies ({0})", "必須Modの不足（{0}件）", "แพ็กเกจที่จำเป็นขาด ({0} รายการ)", "누락된 필수 선행모드 ({0}개)", "Dependencias faltantes ({0})");
+        AddAi("模组异常与重复（{0} 项）", "Mod errors & duplicates ({0})", "Mod異常・重複（{0}件）", "Mod ผิดพลาดและซ้ำ ({0} รายการ)", "모드 오류 및 중복 ({0}개)", "Errores y duplicados de mods ({0})");
+        AddAi("展开其余 {0} 项", "Show {0} more", "残り {0} 件を表示", "แสดงอีก {0} รายการ", "나머지 {0}개 펼치기", "Ver otros {0}");
+        AddAi("正在输出思考（已输出 {0} 字）…", "Thinking ({0} chars)…", "思考中（{0}字）…", "กำลังคิด ({0} ตัวอักษร)…", "사고 중 ({0}자)…", "Pensando ({0} caracteres)…");
+        AddAi("模型思考中（已输出思考 {0} 字）…", "Model thinking ({0} chars)…", "モデル思考中（{0}字）…", "โมเดลกำลังคิด ({0} ตัวอักษร)…", "모델 사고 중 ({0}자)…", "Modelo pensando ({0} caracteres)…");
+        AddAi("模型思考中（已输出思考 {0} 字，正文稍候流出）…", "Model thinking ({0} chars, response follows)…", "モデル思考中（{0}字、本文は後ほど表示）…", "โมเดลกำลังคิด ({0} ตัวอักษร คำตอบจะตามมา)…", "모델 사고 중 ({0}자, 곧 답변 출력)…", "Modelo pensando ({0} caracteres, respuesta enseguida)…");
         Add("最近游玩", "Recently played", "最近プレイ", "เล่นล่าสุด", "최근 플레이", "最近遊玩", "最近遊玩", "Recién jugado");
         Add("版本与内核", "Version & core", "バージョンとカーネル", "เวอร์ชันและคอร์", "버전 및 커널", "版本與內核", "版本與內核", "Versión y núcleo");
         Add("全部版本与整合包", "All versions & modpacks", "すべてのバージョンとパック", "ทุกเวอร์ชันและปกม็อด", "모든 버전 및 통합팩", "全部版本與整合包", "全部版本與整合包", "Todas las versiones y packs");
@@ -3745,7 +3926,6 @@ internal static class LanguageManager
         Add("导出日志失败", "Failed to export log", "ログの出力に失敗しました", "ส่งออกบันทึกไม่สำเร็จ", "로그 내보내기 실패", "匯出日誌失敗", "匯出日誌失敗", "No se pudo exportar el registro");
     
         // 检查更新（关于软件）、下载安装与开屏公告多语言补全（8 语）
-        Add("更新地址由服务器控制台统一配置", "Update URL is configured centrally by the server console", "更新URLはサーバーコンソールで一括設定されます", "ที่อยู่อัปเดตกำหนดโดยคอนโซลเซิร์ฟเวอร์โดยตรง", "업데이트 주소는 서버 콘솔에서 통합 관리됩니다", "更新地址由伺服器控制台統一配置", "更新網址由伺服器控制台統一配置", "La URL de actualización se configura desde la consola");
         Add("控制台未设置 Releases 地址", "Releases URL is not set in console", "コンソールで Releases の URL が未設定です", "คอนโซลยังไม่ได้ตั้งค่าที่อยู่ Releases", "콘솔에 Releases 주소가 설정되지 않았습니다", "控制台未設定 Releases 位址", "控制台未設定 Releases 網址", "La consola no tiene configurada la URL de Releases");
         Add("正在从控制台获取更新源…", "Fetching update source from console…", "コンソールから更新元を取得中…", "กำลังดึงแหล่งอัปเดตจากคอนโซล…", "콘솔에서 업데이트 소스 가져오는 중…", "正在從控制台獲取更新源…", "正在從控制台獲取更新源…", "Obteniendo origen de actualización de la consola…");
         Add("联网自动同步控制台地址，也可手动输入其它仓库", "Syncs console URL when online; or enter another repo", "オンラインでコンソールのURLを同期。他のリポジトリも入力可", "ซิงก์ที่อยู่จากคอนโซลเมื่อออนไลน์ หรือกรอกรีโปอื่น", "온라인 시 콘솔 주소 동기화, 다른 저장소 입력 가능", "連網自動同步控制台位址，也可手動輸入其它倉庫", "連網自動同步控制台網址，也可手動輸入其它倉庫", "Sincroniza la URL de consola en línea; o introduce otro repo");
@@ -3797,7 +3977,132 @@ internal static class LanguageManager
         Add("方形 1:1", "1:1 Square", "1:1 正方形", "สี่เหลี่ยมจัตุรัส 1:1", "정사각형 1:1", "方形 1:1", "方形 1:1", "1:1 Cuadrado");
         Add("原图比例", "Original", "元の比率", "ต้นฉบับ", "원본 비율", "原圖比例", "原圖比例", "Original");
         Add("选择图片后裁剪作为页面背景", "Pick and crop an image for background", "画像を選んで切り抜き背景に設定", "เลือกและครอปรูปสำหรับพื้นหลัง", "이미지를 선택해 자른 뒤 배경으로 사용", "選擇圖片後裁剪作為頁面背景", "選擇圖片後裁剪作為頁面背景", "Elige y recorta una imagen de fondo");
-}
+
+        // GitHub 模组下载与 SpaceCore 版本列表
+        Add("GitHub 下载模组", "Download mods from GitHub", "GitHub からモッドをDL", "ดาวน์โหลดม็อดจาก GitHub", "GitHub에서 모드 다운로드", "從 GitHub 下載模組", "從 GitHub 下載模組", "Descargar mods de GitHub");
+        Add("SpaceCore 适配版下载 · 浏览 GitHub 模组", "SpaceCore builds & GitHub mods", "SpaceCore 専用版・GitHub モッド", "SpaceCore แอนดรอยด์ · ดูม็อด GitHub", "SpaceCore 전용판 · GitHub 모드", "SpaceCore 適配版下載 · 瀏覽 GitHub 模組", "SpaceCore 適配版下載 · 瀏覽 GitHub 模組", "SpaceCore Android y mods en GitHub");
+        Add("下载适配 SpaceCore", "Download compatible SpaceCore", "専用 SpaceCore をDL", "ดาวน์โหลด SpaceCore ที่ใช้ได้", "호환 SpaceCore 다운로드", "下載適配 SpaceCore", "下載適配 SpaceCore", "Descargar SpaceCore compatible");
+        Add("安卓适配版 SpaceCore，直接下载 ZIP 安装", "Android-ready SpaceCore ZIPs, direct download", "Android 専用 SpaceCore を ZIP で直接DL", "SpaceCore สำหรับ Android ดาวน์โหลด ZIP ติดตั้งเลย", "안드로이드용 SpaceCore ZIP 바로 다운로드", "安卓適配版 SpaceCore，直接下載 ZIP 安裝", "安卓適配版 SpaceCore，直接下載 ZIP 安裝", "SpaceCore para Android, descarga directa en ZIP");
+        Add("去 GitHub 自己找模组", "Find more mods on GitHub", "GitHub でモッドを探す", "หาม็อดบน GitHub เอง", "GitHub에서 모드 찾기", "去 GitHub 自己找模組", "去 GitHub 自己找模組", "Buscar más mods en GitHub");
+        Add("点模组 ZIP 链接即可抓取并一键安装", "Tap a ZIP link to grab and install in one go", "ZIP リンクをタップで取得・かんたん導入", "แตะลิงก์ ZIP เพื่อดักจับและติดตั้งในคราวเดียว", "ZIP 링크를 눌러 바로 잡아 간편 설치", "點模組 ZIP 連結即可抓取並一鍵安裝", "點模組 ZIP 連結即可抓取並一鍵安裝", "Toca un enlace ZIP para instalar con un toque");
+        Add("打开内置浏览器 GitHub 页面", "Open GitHub in in-app browser", "内蔵ブラウザで GitHub を開く", "เปิด GitHub ในเบราว์เซอร์ของแอป", "앱 내 브라우저에서 GitHub 열기", "開啟內建瀏覽器 GitHub 頁面", "開啟內建瀏覽器 GitHub 頁面", "Abrir GitHub en el navegador integrado");
+        Add("GitHub 星露谷模组", "GitHub Stardew Valley mods", "GitHub の Stardew Valley モッド", "ม็อด Stardew Valley บน GitHub", "GitHub 스타듀밸리 모드", "GitHub 星露谷模組", "GitHub 星露谷模組", "Mods de Stardew Valley en GitHub");
+        Add("会打开 GitHub 星露谷模组专题，可在页面里搜索模组英文名；进模组 Releases 点 ZIP 就会弹出安装，英文页面可点右上角「翻译网页」。",
+            "Opens the GitHub Stardew Valley topic. Search mod names in English; tap a ZIP in Releases to install, or tap Translate in the top-right menu.",
+            "GitHub の Stardew Valley トピックを開きます。英語名で検索し、Releases の ZIP をタップで導入できます。右上の「ページ翻訳」も使えます。",
+            "จะเปิดหัวข้อ Stardew Valley บน GitHub ค้นหาชื่อภาษาอังกฤษได้ กดไฟล์ ZIP ใน Releases เพื่อติดตั้ง หรือกด「แปลเว็บ」มุมขวาบน",
+            "GitHub Stardew Valley 주제 페이지를 엽니다. 영문 이름으로 검색하고 Releases의 ZIP을 누르면 설치되거나 우측 상단「웹페이지 번역」을 누르세요.",
+            "會開啟 GitHub 星露谷模組專題，可在頁面裡搜尋模組英文名；進模組 Releases 點 ZIP 就會彈出安裝，英文頁面可點右上角「翻譯網頁」。",
+            "會開啟 GitHub 星露谷模組專題，可在頁面裡搜尋模組英文名；進模組 Releases 點 ZIP 就會彈出安裝，英文頁面可點右上角「翻譯網頁」。",
+            "Abre el tema de Stardew Valley en GitHub. Busca en inglés; toca un ZIP en Releases para instalar o usa «Traducir página» arriba a la derecha.");
+        Add("在网页查看 SpaceCore Releases", "View SpaceCore Releases on web", "Web で SpaceCore Releases を見る", "ดู SpaceCore Releases บนเว็บ", "웹에서 SpaceCore Releases 보기", "在網頁查看 SpaceCore Releases", "在網頁查看 SpaceCore Releases", "Ver SpaceCore Releases en la web");
+        Add("{0} 个版本", "{0} versions", "{0} 件のバージョン", "{0} เวอร์ชัน", "{0}개 버전", "{0} 個版本", "{0} 個版本", "{0} versiones");
+        Add("正在从 GitHub 获取 SpaceCore 版本…", "Loading SpaceCore versions from GitHub…", "GitHub から SpaceCore 版を取得中…", "กำลังโหลดเวอร์ชัน SpaceCore จาก GitHub…", "GitHub에서 SpaceCore 버전 불러오는 중…", "正在從 GitHub 取得 SpaceCore 版本…", "正在從 GitHub 取得 SpaceCore 版本…", "Cargando versiones de SpaceCore desde GitHub…");
+        Add("获取失败：{0}", "Fetch failed: {0}", "取得失敗：{0}", "ดึงข้อมูลล้มเหลว: {0}", "가져오기 실패: {0}", "取得失敗：{0}", "取得失敗：{0}", "Error al cargar: {0}");
+        Add("已列出 {0} 个 SpaceCore 版本，点「下载」选择安装方式", "{0} SpaceCore versions found. Tap Download to choose how to install.", "SpaceCore を {0} 件表示。「DL」で導入方法を選択", "พบ SpaceCore {0} เวอร์ชัน แตะ「ดาวน์โหลด」เพื่อเลือกวิธีติดตั้ง", "SpaceCore {0}개 버전 표시됨.「다운로드」를 눌러 설치 방식 선택", "已列出 {0} 個 SpaceCore 版本，點「下載」選擇安裝方式", "已列出 {0} 個 SpaceCore 版本，點「下載」選擇安裝方式", "{0} versiones de SpaceCore. Toca Descargar para elegir instalación.");
+        Add("点右上角刷新重新获取版本列表。", "Tap Refresh at the top right to reload versions.", "右上の更新ボタンで再取得してください。", "แตะปุ่มรีเฟรชมุมขวาบนเพื่อโหลดใหม่", "우측 상단 새로고침을 눌러 다시 불러오세요.", "點右上角重新整理重新取得版本列表。", "點右上角重新整理重新取得版本列表。", "Toca Actualizar arriba a la derecha para recargar.");
+        Add("重新获取 SpaceCore 列表", "Reload SpaceCore list", "SpaceCore 一覧を再取得", "โหลดรายการ SpaceCore ใหม่", "SpaceCore 목록 다시 불러오기", "重新取得 SpaceCore 列表", "重新取得 SpaceCore 列表", "Recargar lista de SpaceCore");
+        Add("最新", "Latest", "最新", "ล่าสุด", "최신", "最新", "最新", "Más reciente");
+        Add("测试版", "Pre-release", "プレリリース", "รุ่นทดลอง", "테스트 버전", "測試版", "測試版", "Versión previa");
+        Add("含 {0} 个 ZIP", "Includes {0} ZIPs", "ZIP {0} 件", "มี ZIP {0} ไฟล์", "ZIP {0}개 포함", "含 {0} 個 ZIP", "含 {0} 個 ZIP", "Incluye {0} ZIP");
+        Add("下载文件列表暂未加载，点卡片重试", "File list not loaded yet. Tap card to retry.", "ファイル一覧未取得。カードをタップで再試行", "ยังไม่ได้โหลดรายการไฟล์ แตะการ์ดเพื่อลองใหม่", "파일 목록을 못 불러왔습니다. 카드를 눌러 재시도하세요.", "下載檔案列表暫未載入，點卡片重試", "下載檔案列表暫未載入，點卡片重試", "Lista de archivos no cargada. Toca la tarjeta para reintentar.");
+        Add("该版本未提供 ZIP 安装包", "No ZIP package for this version", "このバージョンに ZIP がありません", "เวอร์ชันนี้ไม่มีไฟล์ ZIP", "이 버전에는 ZIP 패키지가 없습니다.", "此版本未提供 ZIP 安裝包", "此版本未提供 ZIP 安裝包", "Esta versión no tiene paquete ZIP.");
+        Add("这个 Release 没有 ZIP 安装包，可以在网页里查看它的其他附件。", "This release has no ZIP package. Check its other files on the web page.", "このリリースには ZIP がありません。ウェブページで他のファイルを確認できます。", "รีลีสนี้ไม่มีไฟล์ ZIP ดูไฟล์อื่นได้ในหน้าเว็บ", "이 릴리스에는 ZIP이 없습니다. 웹 페이지에서 다른 파일을 확인하세요.", "此 Release 沒有 ZIP 安裝包，可在網頁裡查看它的其他附件。", "此 Release 沒有 ZIP 安裝包，可在網頁裡查看它的其他附件。", "Esta versión no tiene ZIP. Revisa otros archivos en la página web.");
+        Add("在浏览器中打开", "Open in browser", "ブラウザで開く", "เปิดในเบราว์เซอร์", "브라우저에서 열기", "在瀏覽器中開啟", "在瀏覽器中開啟", "Abrir en navegador");
+        Add("正在重新获取该版本的下载文件…", "Reloading download files for this version…", "この版のファイルを再取得中…", "กำลังดึงไฟล์ดาวน์โหลดของเวอร์ชันนี้อีกครั้ง…", "해당 버전 파일을 다시 가져오는 중…", "正在重新取得該版本的下載檔案…", "正在重新取得該版本的下載檔案…", "Recargando archivos de esta versión…");
+        Add("还是没有获取到下载文件，请检查网络后重试。", "Still no files found. Check your network and try again.", "ファイルを取得できませんでした。通信を確認して再試行してください。", "ยังไม่พบไฟล์ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่", "파일을 가져오지 못했습니다. 네트워크를 확인 후 다시 시도하세요.", "還是沒有取得下載檔案，請檢查網路後重試。", "還是沒有取得下載檔案，請檢查網路後重試。", "No se encontraron archivos. Revisa tu conexión e inténtalo de nuevo.");
+        Add("这个版本包含多个 ZIP，选择要下载的文件：", "This version has multiple ZIPs. Choose a file:", "複数の ZIP があります。ファイルを選択：", "เวอร์ชันนี้มีหลายไฟล์ ZIP เลือกไฟล์ที่จะดาวน์โหลด:", "여러 ZIP이 있습니다. 다운로드할 파일 선택:", "此版本包含多個 ZIP，選擇要下載的檔案：", "此版本包含多個 ZIP，選擇要下載的檔案：", "Esta versión tiene varios ZIP. Elige un archivo:");
+        Add("ZIP 直链下载", "Direct ZIP link", "ZIP 直リンク", "ลิงก์ตรง ZIP", "ZIP 직접 링크", "ZIP 直連下載", "ZIP 直連下載", "Enlace directo ZIP");
+        Add("仅下载到下载列表", "Download to Downloads only", "ダウンロード一覧に保存のみ", "ดาวน์โหลดลงรายการเท่านั้น", "다운로드 목록에만 저장", "僅下載到下載列表", "僅下載到下載列表", "Solo descargar a la lista");
+        Add("已开始下载：{0}，可在下载列表查看进度。", "Started download: {0}. Check progress in Downloads.", "DL 開始：{0}。進捗はダウンロード一覧で確認。", "เริ่มดาวน์โหลด: {0} ดูความคืบหน้าในรายการดาวน์โหลด", "다운로드 시작: {0}. 다운로드 목록에서 진행 상황 확인.", "已開始下載：{0}，可在下載列表查看進度。", "已開始下載：{0}，可在下載列表查看進度。", "Descarga iniciada: {0}. Revisa el progreso en Descargas.");
+        Add("下载任务没有启动。", "Download task did not start.", "ダウンロードを開始できませんでした。", "เริ่มงานดาวน์โหลดไม่สำเร็จ", "다운로드 작업을 시작하지 못했습니다.", "下載工作沒有啟動。", "下載工作沒有啟動。", "La tarea de descarga no inició.");
+        Add("无法选择安装合集：{0}", "Cannot choose install collection: {0}", "導入先コレクションを選択できません：{0}", "เลือกคอลเลกชันสำหรับติดตั้งไม่ได้: {0}", "설치 컬렉션을 선택할 수 없습니다: {0}", "無法選擇安裝合集：{0}", "無法選擇安裝合集：{0}", "No se pudo elegir la colección de instalación: {0}");
+        Add("开始下载失败：{0}", "Failed to start download: {0}", "ダウンロード開始失敗：{0}", "เริ่มดาวน์โหลดล้มเหลว: {0}", "다운로드 시작 실패: {0}", "開始下載失敗：{0}", "開始下載失敗：{0}", "Error al iniciar descarga: {0}");
+        Add("无法打开内置浏览器：{0}", "Cannot open in-app browser: {0}", "内蔵ブラウザを開けません：{0}", "เปิดเบราว์เซอร์ในแอปไม่ได้: {0}", "앱 내 브라우저를 열 수 없습니다: {0}", "無法開啟內建瀏覽器：{0}", "無法開啟內建瀏覽器：{0}", "No se pudo abrir el navegador integrado: {0}");
+        Add("没有找到可下载的 SpaceCore 版本", "No downloadable SpaceCore versions found", "DL 可能な SpaceCore バージョンがありません", "ไม่พบเวอร์ชัน SpaceCore ที่ดาวน์โหลดได้", "다운로드 가능한 SpaceCore 버전이 없습니다", "找不到可下載的 SpaceCore 版本", "找不到可下載的 SpaceCore 版本", "No se encontraron versiones descargables de SpaceCore");
+        Add("正在读取各版本的下载文件… {0}/{1}", "Loading download files… {0}/{1}", "各バージョンのファイル取得中… {0}/{1}", "กำลังโหลดไฟล์ดาวน์โหลด… {0}/{1}", "버전별 다운로드 파일 불러오는 중… {0}/{1}", "正在讀取各版本的下載檔案… {0}/{1}", "正在讀取各版本的下載檔案… {0}/{1}", "Cargando archivos de versiones… {0}/{1}");
+
+        // 「下载更多」：GitHub 模组搜索与安卓适配模组仓库
+        Add("下载更多", "Download more", "もっとダウンロード", "ดาวน์โหลดเพิ่มเติม", "더 다운로드", "下載更多", "下載更多", "Descargar más");
+        Add("搜索 GitHub 上的更多星露谷模组", "Search more Stardew Valley mods on GitHub", "GitHub で Stardew Valley のモッドを検索", "ค้นหาม็อด Stardew Valley เพิ่มเติมบน GitHub", "GitHub에서 스타듀밸리 모드 더 검색", "搜尋 GitHub 上的更多星露谷模組", "搜尋 GitHub 上的更多星露谷模組", "Busca más mods de Stardew Valley en GitHub");
+        Add("搜索并下载更多模组", "Search and download more mods", "モッドを検索してダウンロード", "ค้นหาและดาวน์โหลดม็อดเพิ่มเติม", "모드 검색 및 더 다운로드", "搜尋並下載更多模組", "搜尋並下載更多模組", "Buscar y descargar más mods");
+        Add("输入模组英文名快速搜索，或浏览安卓适配模组；点进模组即可看到所有可下载版本，ZIP 直链下载并一键安装。",
+            "Type a mod name in English to search, or browse Android-ready mods. Open a mod to see all downloadable versions, then grab the direct ZIP link and install in one tap.",
+            "英語のモッド名で検索するか、Android 対応モッドを閲覧。モッドを開くとダウンロード可能な全バージョンが表示され、ZIP 直リンクからかんたん導入できます。",
+            "พิมพ์ชื่อม็อดภาษาอังกฤษเพื่อค้นหา หรือเลือกดูม็อดที่รองรับ Android เปิดม็อดเพื่อดูเวอร์ชันที่ดาวน์โหลดได้ทั้งหมด แล้วดาวน์โหลดลิงก์ ZIP ตรงและติดตั้งในแตะเดียว",
+            "영문 모드 이름으로 검색하거나 안드로이드용 모드를 둘러보세요. 모드를 열면 다운로드 가능한 모든 버전이 보이고 ZIP 직접 링크로 한 번에 설치됩니다.",
+            "輸入模組英文名快速搜尋，或瀏覽安卓適配模組；點進模組即可看到所有可下載版本，ZIP 直連下載並一鍵安裝。",
+            "輸入模組英文名快速搜尋，或瀏覽安卓適配模組；點進模組即可看到所有可下載版本，ZIP 直連下載並一鍵安裝。",
+            "Escribe el nombre del mod en inglés para buscar o explora mods para Android. Abre un mod para ver todas sus versiones y baja el ZIP directo para instalar.");
+        Add("搜索模组名，如 Automate", "Search mod name, e.g. Automate", "モッド名で検索（例：Automate）", "ค้นหาชื่อม็อด เช่น Automate", "모드 이름 검색 (예: Automate)", "搜尋模組名，如 Automate", "搜尋模組名，如 Automate", "Buscar mod, p. ej. Automate");
+        Add("搜索", "Search", "検索", "ค้นหา", "검색", "搜尋", "搜尋", "Buscar");
+        Add("留空浏览安卓适配模组；输入英文模组名可在 GitHub 搜索更多模组仓库", "Leave blank to browse Android-ready mods; type an English mod name to search GitHub repositories", "空欄で Android 対応モッドを表示。英語のモッド名を入力すると GitHub のリポジトリを検索", "เว้นว่างเพื่อดูม็อดที่รองรับ Android หรือพิมพ์ชื่อม็อดภาษาอังกฤษเพื่อค้นหา repo บน GitHub", "비워 두면 안드로이드용 모드 표시, 영문 모드 이름을 입력하면 GitHub 저장소 검색", "留空瀏覽安卓適配模組；輸入英文模組名可在 GitHub 搜尋更多模組倉庫", "留空瀏覽安卓適配模組；輸入英文模組名可在 GitHub 搜尋更多模組倉庫", "Déjalo vacío para ver mods para Android; escribe el nombre en inglés para buscar repositorios en GitHub");
+        Add("安卓适配模组", "Android-ready mods", "Android 対応モッド", "ม็อดที่รองรับ Android", "안드로이드용 모드", "安卓適配模組", "安卓適配模組", "Mods para Android");
+        Add("GitHub 搜索结果", "GitHub search results", "GitHub 検索結果", "ผลการค้นหา GitHub", "GitHub 검색 결과", "GitHub 搜尋結果", "GitHub 搜尋結果", "Resultados de GitHub");
+        Add("点开仓库即可查看可下载的 ZIP 版本", "Tap a repository to see downloadable ZIP versions", "リポジトリをタップでダウンロード可能な ZIP 版を表示", "แตะที่เก็บเพื่อดูเวอร์ชัน ZIP ที่ดาวน์โหลดได้", "저장소를 눌러 다운로드 가능한 ZIP 버전 보기", "點開倉庫即可查看可下載的 ZIP 版本", "點開倉庫即可查看可下載的 ZIP 版本", "Toca un repositorio para ver versiones ZIP descargables");
+        Add("安卓适配模组，点开查看所有可下载版本", "Android-ready mods. Tap one to see all downloadable versions.", "Android 対応モッド。タップでダウンロード可能な全版を表示", "ม็อดที่รองรับ Android แตะเพื่อดูเวอร์ชันที่ดาวน์โหลดได้ทั้งหมด", "안드로이드용 모드. 눌러서 다운로드 가능한 모든 버전 보기", "安卓適配模組，點開查看所有可下載版本", "安卓適配模組，點開查看所有可下載版本", "Mods para Android. Toca uno para ver todas sus versiones descargables.");
+        Add("{0} 个模组", "{0} mods", "{0} 件のモッド", "{0} ม็อด", "모드 {0}개", "{0} 個模組", "{0} 個模組", "{0} mods");
+        Add("已列出 {0} 个安卓适配模组，点开选择版本下载", "{0} Android-ready mods listed. Tap one to pick a version.", "Android 対応モッドを {0} 件表示。タップでバージョンを選択", "แสดงม็อดที่รองรับ Android {0} รายการ แตะเพื่อเลือกเวอร์ชัน", "안드로이드용 모드 {0}개 표시됨. 눌러서 버전 선택", "已列出 {0} 個安卓適配模組，點開選擇版本下載", "已列出 {0} 個安卓適配模組，點開選擇版本下載", "{0} mods para Android. Toca uno para elegir versión.");
+        Add("正在搜索 GitHub 模组…", "Searching GitHub mods…", "GitHub のモッドを検索中…", "กำลังค้นหาม็อดบน GitHub…", "GitHub 모드 검색 중…", "正在搜尋 GitHub 模組…", "正在搜尋 GitHub 模組…", "Buscando mods en GitHub…");
+        Add("共 {0} 个相关模组，点开查看可下载版本", "{0} related mods found. Tap one to see downloadable versions.", "関連モッド {0} 件。タップでダウンロード可能な版を表示", "พบม็อดที่เกี่ยวข้อง {0} รายการ แตะเพื่อดูเวอร์ชันที่ดาวน์โหลดได้", "관련 모드 {0}개 발견. 눌러서 다운로드 가능한 버전 보기", "共 {0} 個相關模組，點開查看可下載版本", "共 {0} 個相關模組，點開查看可下載版本", "{0} mods relacionados. Toca uno para ver versiones descargables.");
+        Add("没有找到相关模组，换个关键词试试。", "No related mods found. Try another keyword.", "関連モッドが見つかりません。別のキーワードを試してください。", "ไม่พบม็อดที่เกี่ยวข้อง ลองใช้คำอื่น", "관련 모드를 찾지 못했습니다. 다른 검색어를 시도하세요.", "找不到相關模組，換個關鍵字試試。", "找不到相關模組，換個關鍵字試試。", "No se encontraron mods. Prueba otra palabra.");
+        Add("重新搜索", "Search again", "再検索", "ค้นหาอีกครั้ง", "다시 검색", "重新搜尋", "重新搜尋", "Volver a buscar");
+        Add("加载更多", "Load more", "もっと読み込む", "โหลดเพิ่มเติม", "더 불러오기", "載入更多", "載入更多", "Cargar más");
+        Add("返回模组列表", "Back to mod list", "モッド一覧に戻る", "กลับไปหน้ารายการม็อด", "모드 목록으로 돌아가기", "返回模組列表", "返回模組列表", "Volver a la lista de mods");
+        Add("可下载版本", "Downloadable versions", "ダウンロード可能な版", "เวอร์ชันที่ดาวน์โหลดได้", "다운로드 가능한 버전", "可下載版本", "可下載版本", "Versiones descargables");
+        Add("ZIP 直链下载 · 选择版本", "Direct ZIP link · pick a version", "ZIP 直リンク・バージョン選択", "ลิงก์ตรง ZIP · เลือกเวอร์ชัน", "ZIP 직접 링크 · 버전 선택", "ZIP 直連下載 · 選擇版本", "ZIP 直連下載 · 選擇版本", "Enlace ZIP directo · elige versión");
+        Add("正在从 GitHub 获取该仓库的下载版本…", "Loading downloadable versions from GitHub…", "GitHub からダウンロード可能な版を取得中…", "กำลังโหลดเวอร์ชันที่ดาวน์โหลดได้จาก GitHub…", "GitHub에서 다운로드 가능한 버전 불러오는 중…", "正在從 GitHub 取得該倉庫的下載版本…", "正在從 GitHub 取得該倉庫的下載版本…", "Cargando versiones descargables desde GitHub…");
+        Add("已列出 {0} 个可下载版本，点「下载」选择安装方式", "{0} downloadable versions found. Tap Download to choose how to install.", "ダウンロード可能な版 {0} 件。「DL」で導入方法を選択", "พบเวอร์ชันที่ดาวน์โหลดได้ {0} รายการ แตะ「ดาวน์โหลด」เพื่อเลือกวิธีติดตั้ง", "다운로드 가능한 버전 {0}개.「다운로드」를 눌러 설치 방식 선택", "已列出 {0} 個可下載版本，點「下載」選擇安裝方式", "已列出 {0} 個可下載版本，點「下載」選擇安裝方式", "{0} versiones descargables. Toca Descargar para elegir instalación.");
+        Add("这个仓库没有发布可下载的 ZIP 版本，返回搜索其他模组吧。", "This repository has no downloadable ZIP releases. Go back and search for other mods.", "このリポジトリにはダウンロード可能な ZIP 版がありません。戻って別のモッドを検索してください。", "ที่เก็บนี้ไม่มีรีลีส ZIP ที่ดาวน์โหลดได้ กลับไปค้นหาม็อดอื่น", "이 저장소에는 다운로드 가능한 ZIP 버전이 없습니다. 돌아가서 다른 모드를 검색하세요.", "這個倉庫沒有發布可下載的 ZIP 版本，返回搜尋其他模組吧。", "這個倉庫沒有發布可下載的 ZIP 版本，返回搜尋其他模組吧。", "Este repositorio no tiene versiones ZIP descargables. Vuelve y busca otros mods.");
+        Add("重新获取版本列表", "Reload version list", "バージョン一覧を再取得", "โหลดรายการเวอร์ชันใหม่", "버전 목록 다시 불러오기", "重新取得版本列表", "重新取得版本列表", "Recargar lista de versiones");
+        Add("这个版本没有提供 ZIP 安装包。", "No ZIP package is provided for this version.", "このバージョンには ZIP が提供されていません。", "เวอร์ชันนี้ไม่ได้มีไฟล์ ZIP", "이 버전에는 ZIP 패키지가 없습니다.", "這個版本沒有提供 ZIP 安裝包。", "這個版本沒有提供 ZIP 安裝包。", "Esta versión no ofrece un paquete ZIP.");
+        Add("知道了", "Got it", "OK", "เข้าใจแล้ว", "확인", "知道了", "知道了", "Entendido");
+
+        // Topic 星露谷专题全量仓库 + 宣传图
+        Add("GitHub 星露谷专题", "GitHub Stardew Valley topic", "GitHub スターデューバレー トピック", "หัวข้อ Stardew Valley บน GitHub", "GitHub 스타듀밸리 토픽", "GitHub 星露谷專題", "GitHub 星露谷專題", "Tema Stardew Valley de GitHub");
+        Add("专题全部", "All in topic", "トピック全体", "ทั้งหัวข้อ", "토픽 전체", "專題全部", "專題全部", "Todo el tema");
+        Add("安卓适配", "Android-ready", "Android 対応", "รองรับ Android", "안드로이드용", "安卓適配", "安卓適配", "Para Android");
+        Add("{0} 个仓库", "{0} repositories", "{0} 件のリポジトリ", "{0} ที่เก็บ", "저장소 {0}개", "{0} 個倉庫", "{0} 個倉庫", "{0} repositorios");
+        Add("留空浏览星露谷专题全部仓库；输入英文模组名可搜索更多仓库", "Leave blank to browse all Stardew Valley topic repositories; type an English mod name to search more repositories", "空欄でスターデューバレー トピックの全リポジトリを表示。英語のモッド名で他のリポジトリも検索", "เว้นว่างเพื่อดูทุกที่เก็บในหัวข้อ Stardew Valley พิมพ์ชื่อม็อดภาษาอังกฤษเพื่อค้นหาเพิ่ม", "비워 두면 스타듀밸리 토픽 전체 저장소 표시, 영문 모드 이름으로 더 검색", "留空瀏覽星露谷專題全部倉庫；輸入英文模組名可搜尋更多倉庫", "留空瀏覽星露谷專題全部倉庫；輸入英文模組名可搜尋更多倉庫", "Déjalo vacío para ver todos los repositorios del tema; escribe el nombre en inglés para buscar más.");
+        Add("正在加载 GitHub 星露谷专题…", "Loading GitHub Stardew Valley topic…", "GitHub のトピックを読み込み中…", "กำลังโหลดหัวข้อ Stardew Valley บน GitHub…", "GitHub 스타듀밸리 토픽 불러오는 중…", "正在載入 GitHub 星露谷專題…", "正在載入 GitHub 星露谷專題…", "Cargando el tema de Stardew Valley en GitHub…");
+        Add("已显示 {0}/{1} 个仓库，点下方「加载更多」继续", "Showing {0}/{1} repositories. Tap Load more below to continue.", "{0}/{1} 件のリポジトリを表示中。下の「もっと読み込む」で続きを表示", "แสดง {0}/{1} ที่เก็บ แตะ「โหลดเพิ่มเติม」ด้านล่างเพื่อดูต่อ", "{0}/{1}개 저장소 표시 중. 아래「더 불러오기」를 눌러 계속 보기", "已顯示 {0}/{1} 個倉庫，點下方「載入更多」繼續", "已顯示 {0}/{1} 個倉庫，點下方「載入更多」繼續", "Mostrando {0}/{1} repositorios. Toca Cargar más abajo para seguir.");
+        Add("已显示全部 {0} 个仓库", "Showing all {0} repositories", "全 {0} 件のリポジトリを表示しました", "แสดงครบทั้ง {0} ที่เก็บแล้ว", "전체 {0}개 저장소를 모두 표시했습니다", "已顯示全部 {0} 個倉庫", "已顯示全部 {0} 個倉庫", "Mostrando los {0} repositorios.");
+        Add("这个仓库没有发布可下载的 ZIP 安装包；有些仓库只提供源码或放在其他平台下载。", "This repository has no downloadable ZIP package. Some repositories only provide source code or host downloads elsewhere.", "このリポジトリにはダウンロード可能な ZIP パッケージがありません。ソースのみや他サイト配布のリポジトリもあります。", "ที่เก็บนี้ไม่มีไฟล์ ZIP ให้ดาวน์โหลด บางที่เก็บมีเฉพาะซอร์สโค้ดหรือเผยแพร่ในที่อื่น", "이 저장소에는 다운로드 가능한 ZIP 패키지가 없습니다. 소스 코드만 있거나 다른 플랫폼에서 배포하는 곳도 있습니다.", "這個倉庫沒有發布可下載的 ZIP 安裝包；有些倉庫只提供原始碼或放在其他平台下載。", "這個倉庫沒有發布可下載的 ZIP 安裝包；有些倉庫只提供原始碼或放在其他平台下載。", "Este repositorio no tiene paquete ZIP descargable; algunos solo ofrecen código fuente o enlaces externos.");
+        Add("浏览星露谷专题全部仓库（附宣传图），或输入模组英文名搜索；点进模组即可看到所有可下载版本，ZIP 直链下载并一键安装。", "Browse all Stardew Valley topic repositories (with cover art) or search by English mod name. Open a repository to grab direct ZIP downloads and install in one tap.", "スターデューバレーのトピック全リポジトリ（宣伝画像付き）を閲覧、または英語のモッド名で検索。開けば ZIP 直リンクでかんたん導入できます。", "เลือกดูทุกที่เก็บในหัวข้อ Stardew Valley (พร้อมภาพประชาสัมพันธ์) หรือค้นหาด้วยชื่อภาษาอังกฤษ เปิดแล้วดาวน์โหลดลิงก์ตรง ZIP และติดตั้งได้ทันที", "스타듀밸리 토픽 전체 저장소(홍보 이미지 포함)를 둘러보거나 영문 모드 이름으로 검색하세요. 열면 ZIP 직접 링크로 바로 설치됩니다.", "瀏覽星露谷專題全部倉庫（附宣傳圖），或輸入模組英文名搜尋；點進模組即可看到所有可下載版本，ZIP 直連下載並一鍵安裝。", "瀏覽星露谷專題全部倉庫（附宣傳圖），或輸入模組英文名搜尋；點進模組即可看到所有可下載版本，ZIP 直連下載並一鍵安裝。", "Explora todos los repositorios del tema (con imagen promocional) o busca por nombre en inglés. Abre uno para descargar el ZIP directo e instalar.");
+
+        // 游戏内 AI 悬浮球与悬浮对话窗
+        AddAi("已开启 AI 悬浮球，点屏幕上的 AI 球即可提问", "AI floating ball enabled. Tap the AI ball on screen to ask anything", "AIフローティングボールを有効化しました。画面のAIボールをタップして質問できます", "เปิดลูกบอล AI ลอยแล้ว แตะลูกบอล AI บนหน้าจอเพื่อถามคำถาม", "AI 플로팅 버튼을 켰습니다. 화면의 AI 버튼을 눌러 질문하세요", "Bola flotante de IA activada. Toca la bola IA en pantalla para preguntar");
+        AddAi("已关闭游戏内 AI 助手", "In-game AI assistant turned off", "ゲーム内AIアシスタントをオフにしました", "ปิดผู้ช่วย AI ในเกมแล้ว", "게임 내 AI 어시스턴트를 껐습니다", "Asistente de IA en el juego desactivado");
+        AddAi("AI 对话已关闭，可点右侧开启。", "AI chat is off. Tap the button on the right to enable it.", "AIチャットがオフです。右のボタンでオンにできます。", "แชท AI ปิดอยู่ แตะปุ่มทางขวาเพื่อเปิด", "AI 채팅이 꺼져 있습니다. 오른쪽 버튼으로 켤 수 있습니다.", "El chat IA está desactivado. Toca el botón de la derecha para activarlo.");
+        AddAi("还没添加带 Key 的模型，点下方「去添加模型」添加后即可对话问攻略。", "No model with an API Key yet. Tap \"Add Model\" below to chat and ask for guides.", "APIキー付きのモデルがまだありません。下の「モデルを追加」から追加すると攻略を質問できます。", "ยังไม่มีโมเดลที่มี API Key แตะ「เพิ่มโมเดล」ด้านล่างเพื่อเพิ่มแล้วถามคู่มือได้", "API 키가 있는 모델이 없습니다. 아래 「모델 추가」에서 추가하면 공략을 물어볼 수 있습니다.", "Aún no hay modelos con Key. Toca «Añadir modelo» abajo para preguntar guías.");
+        AddAi("请回启动器的「模组」页查看与管理", "Go back to the Mods tab in the launcher to manage mods", "ランチャーの「Mod」ページに戻って管理してください", "กลับไปที่หน้า「Mod」ในลันเชอร์เพื่อจัดการ", "런처의 「모드」 탭으로 돌아가서 관리하세요", "Vuelve a la pestaña «Mods» del launcher para gestionarlos");
+        AddAi("攻略问答", "Guides & Q&A", "攻略Q&A", "ถามคู่มือ/วิธีเล่น", "공략 Q&A", "Guías y preguntas");
+        AddAi("正在加载对话…", "Loading chat…", "会話を読み込み中…", "กำลังโหลดการสนทนา…", "대화 불러오는 중…", "Cargando conversación…");
+        AddAi("打开对话失败，请重试", "Couldn't open chat, please try again", "会話を開けませんでした。再試行してください", "เปิดการสนทนาไม่สำเร็จ โปรดลองอีกครั้ง", "대화를 열지 못했습니다. 다시 시도해 주세요", "No se pudo abrir el chat, inténtalo de nuevo");
+        AddAi("Key 仅存本机", "Keys stored only on this device", "キーは端末内のみ保存", "Key เก็บในเครื่องเท่านั้น", "키는 이 기기에만 저장", "Las Keys solo se guardan en este dispositivo");
+        AddAi("清空重填", "Reset form", "入力リセット", "ล้างฟอร์ม", "입력 초기화", "Limpiar");
+        AddAi("名称（选填，如：DeepSeek）", "Name (optional, e.g. DeepSeek)", "名前（任意、例：DeepSeek）", "ชื่อ (ไม่บังคับ เช่น DeepSeek)", "이름 (선택, 예: DeepSeek)", "Nombre (opcional, p. ej. DeepSeek)");
+        AddAi("接口地址，如 https://api.deepseek.com", "Base URL, e.g. https://api.deepseek.com", "Base URL（例：https://api.deepseek.com）", "Base URL เช่น https://api.deepseek.com", "Base URL (예: https://api.deepseek.com)", "URL base, p. ej. https://api.deepseek.com");
+        AddAi("模型名，如 deepseek-flash", "Model ID, e.g. deepseek-flash", "モデル名（例：deepseek-flash）", "ชื่อโมเดล เช่น deepseek-flash", "모델명 (예: deepseek-flash)", "Nombre del modelo, p. ej. deepseek-flash");
+        AddAi("API Key（sk-...）", "API Key (sk-...)", "APIキー（sk-...）", "API Key (sk-...)", "API 키 (sk-...)", "API Key (sk-...)");
+        AddAi("支持 DeepSeek 及其他 OpenAI 兼容接口；填好 Key 后点下方「保存并使用」。", "Works with DeepSeek and other OpenAI-compatible APIs. Enter your Key and tap \"Save & Use\" below.", "DeepSeek などの OpenAI 互換 API に対応。Key を入力して下の「保存して使用」を押してください。", "รองรับ DeepSeek และ API ที่เข้ากันได้กับ OpenAI อื่น กรอก Key แล้วกด「บันทึกและใช้งาน」ด้านล่าง", "DeepSeek 및 OpenAI 호환 API 지원. 키를 입력한 뒤 아래 「저장 후 사용」을 누르세요.", "Compatible con DeepSeek y otras APIs OpenAI. Ingresa tu Key y toca «Guardar y usar».");
+        AddAi("启用 AI 对话问答", "Enable AI chat", "AI会話を有効にする", "เปิดใช้แชท AI", "AI 채팅 활성화", "Activar chat de IA");
+        AddAi("关闭后仍可本地自检；游戏侧边栏悬浮球开关独立控制", "Local self-check still works when off; the in-game drawer switch controls the floating ball", "オフでもローカル診断は使えます。ゲーム内サイドバーのスイッチでAIボールを切り替えられます", "ปิดแล้วยังตรวจสอบภายในได้ สวิตช์ในแถบเกมควบคุมลูกบอล AI แยกต่างหาก", "꺼도 로컬 진단은 가능하며 게임 내 사이드바 스위치로 AI 버튼을 따로 켜고 끌 수 있습니다.", "El autodiagnóstico local funciona apagado; el interruptor lateral del juego controla la bola flotante");
+        AddAi("已添加模型（点行切换）", "Added models (tap a row to switch)", "追加済みモデル（タップで切替）", "โมเดลที่เพิ่มแล้ว (แตะแถวเพื่อสลับ)", "추가된 모델 (행을 눌러 전환)", "Modelos añadidos (toca una fila para cambiar)");
+        AddAi("新增模型", "Add New Model", "新規モデル", "โมเดลใหม่", "새 모델", "Nuevo modelo");
+        AddAi("还没有添加模型，在下方填好接口和 Key 保存即可。", "No models added yet. Fill in the URL and Key below and save.", "モデルがまだありません。下に URL とキーを入力して保存してください。", "ยังไม่ได้เพิ่มโมเดล กรอก URL และ Key ด้านล่างแล้วบันทึก", "아직 모델이 없습니다. 아래에 주소와 키를 입력해 저장하세요.", "Aún no hay modelos. Completa la URL y el Key abajo y guarda.");
+        AddAi("编辑中", "Editing", "編集中", "กำลังแก้ไข", "편집 중", "Editando");
+        AddAi("已有 Key", "Key saved", "キー保存済み", "มี Key แล้ว", "키 저장됨", "Key guardado");
+        AddAi("未填 Key", "No Key", "キー未入力", "ยังไม่กรอก Key", "키 미입력", "Sin Key");
+        AddAi("API Key（已保存，留空保持不变）", "API Key (saved; leave blank to keep unchanged)", "APIキー（保存済み。空欄なら変更しません）", "API Key (บันทึกแล้ว เว้นว่างไว้หากไม่เปลี่ยน)", "API 키 (저장됨, 비우면 변경하지 않음)", "API Key (guardado; deja en blanco para conservarlo)");
+        AddAi("保存中…", "Saving…", "保存中…", "กำลังบันทึก…", "저장 중…", "Guardando…");
+        AddAi("保存失败", "Save failed", "保存に失敗しました", "บันทึกไม่สำเร็จ", "저장 실패", "Error al guardar");
+        AddAi("模型已保存并启用，直接输入问题即可", "Model saved and enabled. Type your question to start!", "モデルを保存・有効化しました。そのまま質問を入力してください", "บันทึกและเปิดใช้โมเดลแล้ว พิมพ์คำถามได้เลย", "모델을 저장하고 활성화했습니다. 바로 질문을 입력하세요.", "Modelo guardado y activado. ¡Escribe tu pregunta!");
+        AddAi("打开模型设置失败：", "Couldn't open model settings: ", "モデル設定を開けませんでした：", "เปิดการตั้งค่าโมเดลไม่สำเร็จ: ", "모델 설정을 열지 못했습니다: ", "No se pudo abrir ajustes de modelo: ");
+        AddAi("模型参数（OpenAI 兼容接口）", "Model Settings (OpenAI-compatible API)", "モデル設定（OpenAI 互換 API）", "ตั้งค่าโมเดล (API ที่เข้ากันได้กับ OpenAI)", "모델 설정 (OpenAI 호환 API)", "Parámetros del modelo (API compatible con OpenAI)");
+        AddAi("性能与运行设置", "Performance & Runtime Settings", "パフォーマンス・動作設定", "ประสิทธิภาพและการตั้งค่าการทำงาน", "성능 및 실행 설정", "Ajustes de rendimiento y ejecución");
+        AddAi("帧率设置打开失败：", "Couldn't open FPS settings: ", "フレームレート設定を開けませんでした：", "เปิดการตั้งค่า FPS ไม่สำเร็จ: ", "FPS 설정을 열지 못했습니다: ", "No se pudo abrir ajustes de FPS: ");
+    }
 
     public static string Translate(string source)
     {

@@ -96,10 +96,6 @@ internal static class AboutDialog
         updateHead.AddView(curTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         body.AddView(updateHead);
 
-        var srcHint = UiKit.Text(activity, LanguageManager.T("更新地址由服务器控制台统一配置"), 10f, UiKit.TextMuted);
-        srcHint.SetPadding(0, UiKit.Dp(activity, 3), 0, 0);
-        body.AddView(srcHint);
-
         var checkRow = new LinearLayout(activity) { Orientation = Orientation.Horizontal };
         checkRow.SetGravity(GravityFlags.CenterVertical);
         var checkBtn = FrostKit.PillButton(activity, "检查更新", true, 38f, 12f);

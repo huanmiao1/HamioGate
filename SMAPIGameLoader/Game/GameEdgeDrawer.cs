@@ -29,6 +29,7 @@ internal sealed class GameEdgeDrawer
     TextView _fpsRow;
     TextView _limitRow;
     TextView _perfRow;
+    TextView _aiRow;
     FpsMeterView _fps;
     bool _open;
     bool _hintShown;
@@ -185,9 +186,29 @@ internal sealed class GameEdgeDrawer
             Color.Argb(18, 54, 72, 80), 8);
         _limitRow.Click += (_, _) => OpenFrameLimitSettings();
 
-        _perfRow = MenuRow(ctx, content, "性能与运行设置", Color.Rgb(44, 56, 62),
+        _perfRow = MenuRow(ctx, content, LanguageManager.T("性能与运行设置"), Color.Rgb(44, 56, 62),
             Color.Argb(18, 54, 72, 80), 8);
         _perfRow.Click += (_, _) => OpenPerformanceCenter();
+
+        _aiRow = MenuRow(ctx, content, "", Color.Rgb(44, 56, 62),
+            Color.Argb(18, 54, 72, 80), 8);
+        _aiRow.Click += (_, _) =>
+        {
+            try
+            {
+                bool next = !InGameAiOverlay.IsEnabled(_activity);
+                InGameAiOverlay.SetEnabled(_activity, next);
+                RefreshAiRow();
+                CloseDrawer();
+                Toast.MakeText(_activity,
+                    next ? LanguageManager.T("已开启 AI 悬浮球，点屏幕上的 AI 球即可提问")
+                         : LanguageManager.T("已关闭游戏内 AI 助手"), ToastLength.Short)?.Show();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("GameEdgeDrawer AI toggle err: " + ex.Message);
+            }
+        };
 
         var quit = MenuRow(ctx, content, LanguageManager.T("退出游戏"), Color.Rgb(184, 52, 58),
             Color.Argb(25, 190, 58, 64), 10);
@@ -196,6 +217,7 @@ internal sealed class GameEdgeDrawer
         RefreshVirtualRows();
         RefreshFpsRow();
         RefreshFrameLimitRow();
+        RefreshAiRow();
         return panel;
     }
 
@@ -327,6 +349,13 @@ internal sealed class GameEdgeDrawer
         _virtualRow.Text = VirtualControlsStore.Visible ? "隐藏虚拟按键" : "显示虚拟按键";
     }
 
+    void RefreshAiRow()
+    {
+        if (_aiRow == null) return;
+        bool on = InGameAiOverlay.IsEnabled(_activity);
+        _aiRow.Text = LanguageManager.T("AI 助手") + " · " + LanguageManager.T(on ? "开" : "关");
+    }
+
     void OpenLanDialog()
     {
         CloseDrawer();
@@ -431,6 +460,7 @@ internal sealed class GameEdgeDrawer
             return;
         HideSwipeHint();
         RefreshVirtualRows();
+        RefreshAiRow();
         _open = true;
         ApplyFpsSettings();
         _edge.Visibility = ViewStates.Gone;

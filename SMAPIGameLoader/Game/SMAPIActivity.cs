@@ -99,11 +99,14 @@ public class SMAPIActivity : AndroidGameActivity
         {
             VirtualControls.Ensure(this);
             InGameDrawer.Ensure(this);
+            InGameAiOverlay.Ensure(this);
         });
     }
 
     public override void OnBackPressed()
     {
+        if (InGameAiOverlay.HandleBack())
+            return;
         // 抽屉开着时先收抽屉，别直接把游戏退掉。
         if (InGameDrawer.HandleBack())
             return;
@@ -234,6 +237,7 @@ public class SMAPIActivity : AndroidGameActivity
         ModIssueWatcher.Stop();
         VirtualControls.Detach();
         InGameDrawer.Detach();
+        InGameAiOverlay.Detach();
         base.OnDestroy();
     }
 
@@ -356,6 +360,7 @@ public class SMAPIActivity : AndroidGameActivity
         {
             VirtualControls.Ensure(this);
             InGameDrawer.Ensure(this);
+            InGameAiOverlay.Ensure(this);
         }, 1200);
     }
     protected override void OnPause()

@@ -74,7 +74,11 @@ internal class ModManagerPage : LinearLayout
         Orientation = landscape ? Orientation.Horizontal : Orientation.Vertical;
         // 根布局已经铺了同一张主题底图；页面保持透明，避免主题纹理叠两层后过重。
         Background = null;
-        SetPadding(UiKit.Dp(activity, landscape ? 16 : 20), UiKit.Dp(activity, 4),
+        // 页面铺满全屏（pageHost 竖屏与横屏都不再留上下 padding）：竖屏状态栏间距加到根部 padding，
+        // 列表上下留白放进 ListView 的 padding（ClipToPadding=false），列表可滚到屏幕上下边缘而不被中途硬切。
+        int pageInsetTop = landscape ? 0 : UiKit.StatusBarHeight(activity) + UiKit.Dp(activity, 14);
+        int pageInsetBottom = landscape ? 0 : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 88);
+        SetPadding(UiKit.Dp(activity, landscape ? 16 : 20), UiKit.Dp(activity, landscape ? 0 : 4) + pageInsetTop,
             UiKit.Dp(activity, landscape ? 16 : 20), 0);
 
         var header = new LinearLayout(activity);
@@ -122,7 +126,9 @@ internal class ModManagerPage : LinearLayout
         modListView.SetBackgroundColor(Color.Transparent);
         modListView.CacheColorHint = Color.Transparent;
         modListView.SetClipToPadding(false);
-        modListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
+        int listPadTop = landscape ? UiKit.Dp(activity, 12) : 0;
+        int listPadBottom = UiKit.Dp(activity, landscape ? 20 : 36) + pageInsetBottom;
+        modListView.SetPadding(0, listPadTop, 0, listPadBottom);
         modAdapter = new ModListAdapter(activity, this, visibleRows);
         modListView.Adapter = modAdapter;
 
@@ -295,7 +301,7 @@ internal class ModManagerPage : LinearLayout
         fileListView.SetBackgroundColor(Color.Transparent);
         fileListView.CacheColorHint = Color.Transparent;
         fileListView.SetClipToPadding(false);
-        fileListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
+        fileListView.SetPadding(0, listPadTop, 0, listPadBottom);
         fileAdapter = new FileListAdapter(activity, this, fileEntries);
         fileListView.Adapter = fileAdapter;
         fileListView.ItemClick += (s, e) => OnFileRowClick(e.Position);
@@ -337,6 +343,7 @@ internal class ModManagerPage : LinearLayout
         {
             var left = new LinearLayout(activity);
             left.Orientation = Orientation.Vertical;
+            left.SetPadding(0, UiKit.Dp(activity, 12), 0, UiKit.Dp(activity, 12));
             left.AddView(header);
             left.AddView(modeGlass, modeLp);
             left.AddView(listControls);

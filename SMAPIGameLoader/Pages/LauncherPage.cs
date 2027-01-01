@@ -46,11 +46,15 @@ internal class LauncherPage : LinearLayout
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
 
         content = new LinearLayout(activity) { Orientation = Orientation.Vertical };
+        // 页面铺满全屏（pageHost 竖屏与横屏都不再留上下 padding），状态栏与底部/悬浮导航的间距放进
+        // 可滚动内容里，滚动时内容可穿过透明状态栏与悬浮导航条下方，不会被硬切。
+        int insetTop = landscape ? 0 : UiKit.StatusBarHeight(activity) + UiKit.Dp(activity, 14);
+        int insetBottom = landscape ? 0 : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 88);
         content.SetPadding(
             UiKit.Dp(activity, landscape ? 4 : 20),
-            UiKit.Dp(activity, landscape ? 6 : 8),
+            UiKit.Dp(activity, landscape ? 10 : 8) + insetTop,
             UiKit.Dp(activity, landscape ? 4 : 20),
-            UiKit.Dp(activity, landscape ? 6 : 12));
+            UiKit.Dp(activity, landscape ? 14 : 12) + insetBottom);
         if (landscape)
         {
             // 横屏一屏高度较矮：内容在可用高度里垂直居中，避免全挤在顶部下方大片空白
@@ -111,6 +115,13 @@ internal class LauncherPage : LinearLayout
         heroLp.TopMargin = UiKit.Dp(activity, landscape ? 10 : 14);
         content.AddView(hero, heroLp);
         entranceCards.Add(hero);
+
+        var aiCard = BuildAiEntryCard();
+        var aiCardLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+        aiCardLp.TopMargin = UiKit.Dp(activity, landscape ? 8 : 10);
+        content.AddView(aiCard, aiCardLp);
+        entranceCards.Add(aiCard);
 
         if (!landscape)
         {
@@ -220,6 +231,7 @@ internal class LauncherPage : LinearLayout
         titles.AddView(title);
         var sub = Text("STARDEW VALLEY · SMAPI NRT", 9.5f, Color.Rgb(138, 148, 163), true);
         sub.LetterSpacing = 0.12f;
+        sub.SetSingleLine(true);
         var subLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
         subLp.TopMargin = UiKit.Dp(activity, 2);
@@ -229,7 +241,7 @@ internal class LauncherPage : LinearLayout
         tlp.LeftMargin = UiKit.Dp(activity, landscape ? 9 : 12);
         row.AddView(titles, tlp);
 
-        string ver = "1.3.1-beta.2";
+        string ver = "1.4.0";
         try
         {
             var info = activity.PackageManager.GetPackageInfo(activity.PackageName, 0);
@@ -270,6 +282,59 @@ internal class LauncherPage : LinearLayout
         row.AddView(verPill);
 
         return row;
+    }
+
+    View BuildAiEntryCard()
+    {
+        var card = new LinearLayout(activity) { Orientation = Orientation.Horizontal };
+        card.SetGravity(GravityFlags.CenterVertical);
+        int padH = landscape ? 14 : 15;
+        card.SetPadding(UiKit.Dp(activity, padH), UiKit.Dp(activity, landscape ? 6 : 9),
+            UiKit.Dp(activity, padH), UiKit.Dp(activity, landscape ? 6 : 9));
+        card.SetMinimumHeight(UiKit.Dp(activity, landscape ? 44 : 54));
+        card.Background = MiuCardRipple(18f);
+        card.Clickable = true;
+        card.Focusable = true;
+        UiKit.Pressable(card, 0.97f);
+
+        var iconBox = new FrameLayout(activity);
+        iconBox.Background = UiKit.RoundRect(activity, UiKit.Accent, 10f);
+        var icon = new ImageView(activity);
+        icon.SetScaleType(Android.Widget.ImageView.ScaleType.FitCenter);
+        icon.SetImageResource(Resource.Drawable.ic_ai_sparkle);
+        icon.SetColorFilter(Color.White, PorterDuff.Mode.SrcIn);
+        int ip = UiKit.Dp(activity, 6);
+        icon.SetPadding(ip, ip, ip, ip);
+        iconBox.AddView(icon, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        int boxS = UiKit.Dp(activity, landscape ? 28 : 32);
+        card.AddView(iconBox, new LinearLayout.LayoutParams(boxS, boxS));
+
+        var texts = new LinearLayout(activity) { Orientation = Orientation.Vertical };
+        var t1 = Text(LanguageManager.T("AI 助手"), landscape ? 12.5f : 13.5f, UiKit.TextMain, true);
+        t1.SetSingleLine(true);
+        texts.AddView(t1);
+        var t2 = Text(LanguageManager.T("模组问答 · 前置自检 · 联网搜索 · 日志分析"), 10f, Color.Rgb(120, 135, 153), true);
+        t2.SetSingleLine(true);
+        t2.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
+        var t2lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
+        t2lp.TopMargin = UiKit.Dp(activity, 2);
+        texts.AddView(t2, t2lp);
+        var textsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
+        textsLp.LeftMargin = UiKit.Dp(activity, 11);
+        textsLp.RightMargin = UiKit.Dp(activity, 8);
+        card.AddView(texts, textsLp);
+
+        var arrow = Text("›", 22f, UiKit.Accent, true);
+        arrow.Gravity = GravityFlags.Center;
+        card.AddView(arrow, new LinearLayout.LayoutParams(UiKit.Dp(activity, 20), ViewGroup.LayoutParams.WrapContent));
+
+        card.Click += (s, e) =>
+        {
+            try { SMAPIGameLoader.Ai.AiChatPage.Open(activity); }
+            catch (Exception ex) { Console.WriteLine("open AI card err: " + ex); }
+        };
+        return card;
     }
 
     View BuildHeroCard()
@@ -317,6 +382,13 @@ internal class LauncherPage : LinearLayout
             versionName.SetSingleLine(true);
             versionName.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
             versionNameViews.Add(versionName);
+            versionName.Clickable = true;
+            versionName.Focusable = true;
+            versionName.Background = UiKit.Ripple(activity, Color.Transparent, 8f,
+                Color.Argb(36, UiKit.Accent.R, UiKit.Accent.G, UiKit.Accent.B));
+            versionName.SetPadding(UiKit.Dp(activity, 2), UiKit.Dp(activity, 2),
+                UiKit.Dp(activity, 8), UiKit.Dp(activity, 2));
+            versionName.Click += (s, e) => OpenVersionPage();
             metaRow.AddView(versionName, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WrapContent, 1f));
 
@@ -325,7 +397,7 @@ internal class LauncherPage : LinearLayout
             mLp.TopMargin = UiKit.Dp(activity, 9);
             left.AddView(metaRow, mLp);
             metaRow.Clickable = true;
-            metaRow.Click += (s, e) => ShowCoreInfo();
+            metaRow.Click += (s, e) => OpenVersionPage();
         }
         else
         {
@@ -341,11 +413,18 @@ internal class LauncherPage : LinearLayout
             };
         metaRow.SetGravity(GravityFlags.CenterVertical);
             metaRow.AddView(BuildCorePill(landscape: true));
-            var meta = Text(LanguageManager.VersionDisplayName(VersionManager.Active?.Name), 12f, UiKit.TextGray, false);
+            var meta = Text(LanguageManager.VersionDisplayName(VersionManager.Active?.Name), 12f, UiKit.AccentDeep, true);
             versionNameViews.Add(meta);
+            meta.Clickable = true;
+            meta.Focusable = true;
+            meta.Background = UiKit.Ripple(activity, Color.Transparent, 8f,
+                Color.Argb(36, UiKit.Accent.R, UiKit.Accent.G, UiKit.Accent.B));
+            meta.SetPadding(UiKit.Dp(activity, 6), UiKit.Dp(activity, 3),
+                UiKit.Dp(activity, 8), UiKit.Dp(activity, 3));
+            meta.Click += (s, e) => OpenVersionPage();
             var metaLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent);
-            metaLp.LeftMargin = UiKit.Dp(activity, 8);
+            metaLp.LeftMargin = UiKit.Dp(activity, 4);
             metaRow.AddView(meta, metaLp);
 
             var mLp = new LinearLayout.LayoutParams(

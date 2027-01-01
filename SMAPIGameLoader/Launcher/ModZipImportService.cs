@@ -152,6 +152,10 @@ public static class ModZipImportService
                 sb.Append("\n已清理 ").Append(summary.RemovedDuplicates).Append(" 份旧重复副本（避免同 UniqueID 冲突）。");
             if (summary.UpdatedCount > 0)
                 sb.Append("\n旧版本已备份到外部私有目录 .hg-mod-backups（不在 Mods 内，不影响加载）。");
+            if (!string.IsNullOrWhiteSpace(summary.WrapperDir))
+                sb.Append("\n压缩包含多个模组，已统一放进外层文件夹「")
+                  .Append(Path.GetFileName(summary.WrapperDir))
+                  .Append("」，在模组列表里会显示为一个合集，可整体开关。");
 
             // 体检功能已按用户要求移除，不再追加体检提示。
 

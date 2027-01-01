@@ -39,6 +39,7 @@ internal static class ModPackagePlanner
         public int UpdatedCount => Units.Count(u => u.ReplacedExisting);
         public int PreservedConfigCount => Units.Count(u => u.PreservedConfig);
         public int RemovedDuplicates => Units.Sum(u => u.RemovedDuplicateCopies);
+        public string WrapperDir; // 多模组包统一套的外层包壳目录（仅本批次有新模组落进包壳时非空）
     }
 
     public static void ExtractZipSafe(string zipPath, string destDir, CancellationToken ct = default)
@@ -228,6 +229,21 @@ internal static class ModPackagePlanner
         Directory.CreateDirectory(targetRoot);
         Directory.CreateDirectory(searchRoot);
 
+        // 多模组包（一个 ZIP 里有多个独立模组，如 SVE 内含 Code/CP/FTM 三个模组文件夹）：
+        // 给这批新装的模组统一套一个外层文件夹（模组列表里显示为一个合集），
+        // 不再把里面 N 个模组文件夹直接散落到 targetRoot（尤其 Mods 根目录）。
+        // 单个模组包不额外套壳，避免多套一层目录。已存在的同 UniqueID 模组仍在原位更新。
+        string newUnitRoot = targetRoot;
+        if (units.Count > 1)
+        {
+            string wrapperName = ResolvePackWrapperName(stagingDir, fallbackName, units);
+            newUnitRoot = Path.Combine(targetRoot, wrapperName);
+            // 同名路径若已经是“单个 Mod 文件夹”（含 manifest.json），不能往里塞其他模组
+            // （SMAPI 与本启动器都不会扫模组目录内部的嵌套模组），改用不冲突的目录名。
+            if (File.Exists(Path.Combine(newUnitRoot, "manifest.json")))
+                newUnitRoot = UniqueDirectory(newUnitRoot);
+        }
+
         // 一次性建立已安装模组 UniqueID -> 目录列表索引，整个批次共用，避免每装一个重扫全库。
         var installedRecords = ScanExistingMods(searchRoot);
 
@@ -360,7 +376,14 @@ internal static class ModPackagePlanner
             }
             else
             {
-                string target = UniqueDirectory(Path.Combine(targetRoot, baseName));
+                string placeRoot = newUnitRoot;
+                if (!string.Equals(Path.GetFullPath(placeRoot), Path.GetFullPath(targetRoot),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    Directory.CreateDirectory(placeRoot);
+                    summary.WrapperDir = placeRoot;
+                }
+                string target = UniqueDirectory(Path.Combine(placeRoot, baseName));
                 MoveDirectory(unitDir, target, ct);
                 placed.Dir = target;
                 installedRecords.Add(new ExistingMod
@@ -375,6 +398,42 @@ internal static class ModPackagePlanner
         }
 
         return summary;
+    }
+
+    static string ResolvePackWrapperName(string stagingDir, string fallbackName, List<string> units)
+    {
+        string name = SafeFileName((fallbackName ?? "").Trim());
+        if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            name = SafeFileName(name.Substring(0, name.Length - 4));
+        // 外层文件夹名字不能以 . 开头（模组管理会把 . 开头目录当作禁用文件夹）
+        name = (name ?? "").TrimStart('.', ' ').Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            name = SafeFileName(FindCommonOuterFolderName(stagingDir, units)).TrimStart('.', ' ').Trim();
+        if (string.IsNullOrWhiteSpace(name)) name = "模组合集";
+        if (name.Length > 90) name = name.Substring(0, 90).TrimEnd(' ', '.');
+        return name;
+    }
+
+    static string FindCommonOuterFolderName(string stagingDir, List<string> units)
+    {
+        try
+        {
+            string stagingFull = Path.GetFullPath(stagingDir).TrimEnd(Path.DirectorySeparatorChar);
+            string firstTop = null;
+            foreach (var u in units)
+            {
+                string rel = Path.GetRelativePath(stagingFull, Path.GetFullPath(u));
+                var parts = rel.Split(Path.DirectorySeparatorChar);
+                if (parts.Length < 2) return "";
+                if (firstTop == null) firstTop = parts[0];
+                else if (!string.Equals(firstTop, parts[0], StringComparison.Ordinal)) return "";
+            }
+            if (string.IsNullOrWhiteSpace(firstTop)) return "";
+            var topDir = Path.Combine(stagingFull, firstTop);
+            if (File.Exists(Path.Combine(topDir, "manifest.json"))) return "";
+            return firstTop;
+        }
+        catch { return ""; }
     }
 
     static List<ExistingMod> ScanExistingMods(string root)

@@ -1117,7 +1117,9 @@ public class ModBrowserActivity : AppCompatActivity
             var cookie = CookieManager.Instance.GetCookie(pending.Url);
             // 直链可能跳到 nexus-cdn 等不同域名，那里通常没有登录 Cookie；
             // 再补一份 Nexus 主站 Cookie，避免下载器拿到 403 的直链。
-            if (string.IsNullOrWhiteSpace(cookie))
+            if (string.IsNullOrWhiteSpace(cookie) &&
+                (pending.Url.IndexOf("nexusmods.com", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 pending.Url.IndexOf("nexus-cdn.com", StringComparison.OrdinalIgnoreCase) >= 0))
                 cookie = CookieManager.Instance.GetCookie("https://www.nexusmods.com");
             var record = NexusDownloadStore.Add(
                 string.IsNullOrWhiteSpace(startTitle) ? fileName : startTitle,

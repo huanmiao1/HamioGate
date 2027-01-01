@@ -38,7 +38,11 @@ internal class SaveManagerPage : LinearLayout
         Orientation = landscape ? Orientation.Horizontal : Orientation.Vertical;
         // 根布局已经铺了同一张主题底图；页面保持透明，避免主题纹理叠两层后过重。
         Background = null;
-        SetPadding(UiKit.Dp(activity, landscape ? 16 : 20), UiKit.Dp(activity, 4),
+        // 页面铺满全屏（pageHost 竖屏与横屏都不再留上下 padding）：竖屏状态栏间距加到根部 padding，
+        // 列表上下留白放进 ListView 的 padding（ClipToPadding=false），列表可滚到屏幕上下边缘而不被中途硬切。
+        int pageInsetTop = landscape ? 0 : UiKit.StatusBarHeight(activity) + UiKit.Dp(activity, 14);
+        int pageInsetBottom = landscape ? 0 : UiKit.NavigationBarHeight(activity) + UiKit.Dp(activity, 88);
+        SetPadding(UiKit.Dp(activity, landscape ? 16 : 20), UiKit.Dp(activity, landscape ? 0 : 4) + pageInsetTop,
             UiKit.Dp(activity, landscape ? 16 : 20), 0);
 
         var header = new LinearLayout(activity);
@@ -98,7 +102,8 @@ internal class SaveManagerPage : LinearLayout
         saveListView.SetBackgroundColor(Android.Graphics.Color.Transparent);
         saveListView.CacheColorHint = Android.Graphics.Color.Transparent;
         saveListView.SetClipToPadding(false);
-        saveListView.SetPadding(0, 0, 0, UiKit.Dp(activity, landscape ? 16 : 36));
+        saveListView.SetPadding(0, landscape ? UiKit.Dp(activity, 12) : 0,
+            0, UiKit.Dp(activity, landscape ? 20 : 36) + pageInsetBottom);
         adapter = new SaveAdapter(activity, this, saves);
         saveListView.Adapter = adapter;
         listHost.AddView(saveListView, new FrameLayout.LayoutParams(
@@ -146,6 +151,7 @@ internal class SaveManagerPage : LinearLayout
         {
             var left = new LinearLayout(activity);
             left.Orientation = Orientation.Vertical;
+            left.SetPadding(0, UiKit.Dp(activity, 12), 0, UiKit.Dp(activity, 12));
             left.AddView(header);
             left.AddView(actionCard, actionLp);
             AddView(left, new LinearLayout.LayoutParams(

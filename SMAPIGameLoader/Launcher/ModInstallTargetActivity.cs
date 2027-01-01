@@ -139,7 +139,7 @@ public class ModInstallTargetActivity : AppCompatActivity
         var back = UiKit.LineIconBadge(this, Resource.Drawable.ic_action_back, 38f, false);
         back.Clickable = true;
         back.Focusable = true;
-        back.Click += (s, e) => Finish();
+        back.Click += (s, e) => GoBack();
         topBar.AddView(back, new LinearLayout.LayoutParams(
             UiKit.Dp(this, 38), UiKit.Dp(this, 38)));
 
@@ -161,7 +161,9 @@ public class ModInstallTargetActivity : AppCompatActivity
 
         var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
         content.SetPadding(UiKit.Dp(this, 18), UiKit.Dp(this, 8),
-            UiKit.Dp(this, 18), UiKit.NavigationBarHeight(this) + UiKit.Dp(this, 20));
+            UiKit.Dp(this, 18), UiKit.IsLandscape(this)
+                ? UiKit.Dp(this, 12)
+                : UiKit.NavigationBarHeight(this) + UiKit.Dp(this, 20));
 
         var intro = UiKit.Card(this, 16f);
         intro.SetPadding(UiKit.Dp(this, 14), UiKit.Dp(this, 12),
@@ -245,43 +247,179 @@ public class ModInstallTargetActivity : AppCompatActivity
         var root = VersionManager.LiveModsDir;
         Directory.CreateDirectory(root);
 
-        body.AddView(UiKit.Text(this,
-            LanguageManager.T(pickOnly ? "安装到 Mods 根目录" : "安装到 Mods 根目录"),
-            15f, UiKit.TextMain, true));
-        var rootCard = TargetCard(LanguageManager.T("Mods 根目录"),
-            LanguageManager.T("直接放在当前版本的 Mods 下，不进入任何合集。"), root);
-        body.AddView(rootCard, TargetLp());
+        string rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        string curFull = string.IsNullOrWhiteSpace(currentDir)
+            ? rootFull : Path.GetFullPath(currentDir).TrimEnd(Path.DirectorySeparatorChar);
+        if (!string.Equals(curFull, rootFull, StringComparison.OrdinalIgnoreCase) &&
+            !curFull.StartsWith(rootFull + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase))
+            curFull = rootFull;
+        // 若从文件模式切回来时 currentDir 停在一个 Mod 文件夹内部（含 manifest.json），
+        // 合集视图自动退回到它所在的合集目录，避免把单个 Mod 当合集看待。
+        while (!string.Equals(curFull, rootFull, StringComparison.OrdinalIgnoreCase) &&
+               File.Exists(Path.Combine(curFull, "manifest.json")))
+        {
+            var p = Directory.GetParent(curFull)?.FullName;
+            if (string.IsNullOrWhiteSpace(p)) { curFull = rootFull; break; }
+            curFull = Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar);
+        }
+        currentDir = curFull;
+        bool atRoot = string.Equals(currentDir, rootFull, StringComparison.OrdinalIgnoreCase);
 
-        var collections = Directory.GetDirectories(root)
-            .Where(x => !IsIgnored(Path.GetFileName(x)))
-            .OrderBy(x => Path.GetFileName(x), StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        if (collections.Count == 0)
+        if (!atRoot)
+        {
+            // 在合集内部时显示当前路径和“上级”按钮，方便逐层返回
+            var pathCard = UiKit.Card(this, 14f);
+            pathCard.SetPadding(UiKit.Dp(this, 12), UiKit.Dp(this, 10),
+                UiKit.Dp(this, 12), UiKit.Dp(this, 10));
+            var pathRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            pathRow.SetGravity(GravityFlags.CenterVertical);
+            pathView = UiKit.Text(this, RelativePath(currentDir), 11.5f,
+                UiKit.AccentDeep, true);
+            pathView.SetSingleLine(true);
+            pathView.Ellipsize = TextUtils.TruncateAt.Start;
+            pathRow.AddView(pathView, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WrapContent, 1f));
+            var up = UiKit.ActionPill(this, LanguageManager.T("上级"), false);
+            up.Click += (s, e) => GoUpListMode();
+            pathRow.AddView(up, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WrapContent, UiKit.Dp(this, 30)));
+            pathCard.AddView(pathRow);
+            body.AddView(pathCard, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        }
+
+        // 当前位置本身也可直接安装（支持选中合集本身，不必非进子合集）
+        body.AddView(UiKit.Text(this,
+            LanguageManager.T(atRoot ? "安装到 Mods 根目录" : "安装到当前合集"),
+            15f, UiKit.TextMain, true));
+        var currentCard = atRoot
+            ? TargetCard(LanguageManager.T("Mods 根目录"),
+                LanguageManager.T("直接放在当前版本的 Mods 下，不进入任何合集。"), currentDir)
+            : TargetCard(LanguageManager.T("当前合集：{0}", Path.GetFileName(currentDir)),
+                LanguageManager.T("直接安装到当前所在的合集。"), currentDir);
+        body.AddView(currentCard, TargetLp());
+
+        // 合集 = 自身不含 manifest.json 的子文件夹（与模组管理页的合集定义一致）；
+        // 已经是一个模组的文件夹不作为合集列出，避免把新模组塞进别的模组目录里被吞掉。
+        var childCollections = new List<string>();
+        foreach (var d in Directory.GetDirectories(currentDir))
+        {
+            if (IsIgnored(Path.GetFileName(d))) continue;
+            if (File.Exists(Path.Combine(d, "manifest.json"))) continue;
+            childCollections.Add(d);
+        }
+        childCollections.Sort((a, b) => string.Compare(
+            Path.GetFileName(a), Path.GetFileName(b), StringComparison.CurrentCultureIgnoreCase));
+
+        var subHead = UiKit.Text(this, LanguageManager.T(atRoot
+            ? "选择合集" : "合集里的合集（子合集）"), 14f, UiKit.TextMain, true);
+        subHead.SetPadding(0, UiKit.Dp(this, 10), 0, 0);
+        body.AddView(subHead);
+        var tip = UiKit.Text(this, LanguageManager.T(atRoot
+            ? "点合集直接装到该合集；有子合集时点右侧「进入」，可以接着选合集里的子合集。"
+            : "点合集直接装到该子合集；还有下一级时点「进入」继续选。"),
+            10.5f, UiKit.TextMuted);
+        tip.SetPadding(0, UiKit.Dp(this, 3), 0, UiKit.Dp(this, 2));
+        body.AddView(tip);
+
+        if (childCollections.Count == 0)
         {
             body.AddView(UiKit.Text(this,
-                LanguageManager.T("还没有合集。可以用下方按钮新建一个，或直接装到 Mods 根目录。"),
+                LanguageManager.T(atRoot
+                    ? "还没有合集。可以用下方按钮新建一个，或直接装到 Mods 根目录。"
+                    : "当前合集里还没有子合集，可以装到上方「当前合集」或用下方按钮新建子合集。"),
                 11f, UiKit.TextMuted));
         }
-        foreach (var dir in collections)
+
+        foreach (var dir in childCollections)
         {
-            var count = 0;
+            var captured = dir;
+            int count = 0, subCount = 0;
             try
             {
                 count = Directory.EnumerateFiles(dir, "manifest.json",
                     SearchOption.AllDirectories).Count();
             }
             catch { }
-            var card = TargetCard(Path.GetFileName(dir),
-                LanguageManager.T("合集 · {0} 个 Mod", count), dir);
+            try
+            {
+                subCount = Directory.GetDirectories(dir)
+                    .Count(x => !IsIgnored(Path.GetFileName(x)) &&
+                                !File.Exists(Path.Combine(x, "manifest.json")));
+            }
+            catch { }
+
+            string sub = subCount > 0
+                ? LanguageManager.T("合集 · {0} 个 Mod · 含 {1} 个子合集", count, subCount)
+                : LanguageManager.T("合集 · {0} 个 Mod", count);
+            Action onEnter = subCount > 0 ? new Action(() =>
+            {
+                currentDir = captured;
+                BuildListMode();
+            }) : null;
+            var card = TargetCard(Path.GetFileName(dir), sub, dir, true, onEnter);
             body.AddView(card, TargetLp());
         }
 
-        var newBtn = UiKit.ActionPill(this, LanguageManager.T("新建合集"), true);
-        newBtn.Click += (s, e) => ShowNewFolderDialog(root);
+        var newBtn = UiKit.ActionPill(this,
+            LanguageManager.T(atRoot ? "新建合集" : "新建子合集"), true);
+        var parentForNew = currentDir;
+        newBtn.Click += (s, e) => ShowNewFolderDialog(parentForNew, true);
         var lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, UiKit.Dp(this, 38));
         lp.TopMargin = UiKit.Dp(this, 8);
         body.AddView(newBtn, lp);
+    }
+
+    void GoUpListMode()
+    {
+        var root = VersionManager.LiveModsDir;
+        string rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        string curFull = string.IsNullOrWhiteSpace(currentDir)
+            ? rootFull : Path.GetFullPath(currentDir).TrimEnd(Path.DirectorySeparatorChar);
+        if (string.Equals(curFull, rootFull, StringComparison.OrdinalIgnoreCase))
+        {
+            currentDir = root;
+            BuildListMode();
+            return;
+        }
+        var parent = Directory.GetParent(curFull)?.FullName;
+        currentDir = parent ?? root;
+        BuildListMode();
+    }
+
+    void GoBack()
+    {
+        var root = VersionManager.LiveModsDir;
+        string rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        string curFull = string.IsNullOrWhiteSpace(currentDir)
+            ? rootFull : Path.GetFullPath(currentDir).TrimEnd(Path.DirectorySeparatorChar);
+        if (string.Equals(curFull, rootFull, StringComparison.OrdinalIgnoreCase))
+        {
+            Finish();
+            return;
+        }
+
+        bool fileTab = translationMode || (modeBar != null &&
+            modeBar.Visibility == ViewStates.Visible && modeBar.SelectedIndex == 1);
+        var parent = Directory.GetParent(curFull)?.FullName;
+        if (parent != null && (string.Equals(
+                parent.TrimEnd(Path.DirectorySeparatorChar), rootFull,
+                StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFullPath(parent).StartsWith(
+                rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            currentDir = parent;
+        else
+            currentDir = root;
+
+        if (fileTab) BuildFileMode();
+        else BuildListMode();
+    }
+
+    public override void OnBackPressed()
+    {
+        GoBack();
     }
 
     void BuildFileMode()
@@ -390,7 +528,8 @@ public class ModInstallTargetActivity : AppCompatActivity
         }
     }
 
-    LinearLayout TargetCard(string name, string subtitle, string target, bool install = true)
+    LinearLayout TargetCard(string name, string subtitle, string target,
+        bool install = true, Action onEnter = null)
     {
         var card = UiKit.Card(this, 14f);
         card.SetPadding(UiKit.Dp(this, 13), UiKit.Dp(this, 11),
@@ -413,9 +552,22 @@ public class ModInstallTargetActivity : AppCompatActivity
             ViewGroup.LayoutParams.WrapContent, 1f);
         colLp.LeftMargin = UiKit.Dp(this, 9);
         row.AddView(col, colLp);
-        row.AddView(UiKit.LineIcon(this, Resource.Drawable.ic_action_chevron, 20f,
-            UiKit.TextMuted), new LinearLayout.LayoutParams(
-            UiKit.Dp(this, 20), UiKit.Dp(this, 20)));
+        if (onEnter != null)
+        {
+            // 有子合集：右侧给独立「进入」按钮进下一级；点卡片本身仍然直接选当前合集安装
+            var enterBtn = UiKit.ActionPill(this, LanguageManager.T("进入"), true);
+            enterBtn.SetTextSize(Android.Util.ComplexUnitType.Sp, 11f);
+            var enterLp = new LinearLayout.LayoutParams(
+                UiKit.Dp(this, 64), UiKit.Dp(this, 30));
+            row.AddView(enterBtn, enterLp);
+            enterBtn.Click += (s, e) => onEnter();
+        }
+        else
+        {
+            row.AddView(UiKit.LineIcon(this, Resource.Drawable.ic_action_chevron, 20f,
+                UiKit.TextMuted), new LinearLayout.LayoutParams(
+                UiKit.Dp(this, 20), UiKit.Dp(this, 20)));
+        }
         card.AddView(row);
         if (install)
             card.Click += (s, e) => ChooseTarget(target);
@@ -540,13 +692,13 @@ public class ModInstallTargetActivity : AppCompatActivity
         }
     }
 
-    void ShowNewFolderDialog(string parent)
+    void ShowNewFolderDialog(string parent, bool returnToList = false)
     {
         var input = new EditText(this);
         input.Hint = LanguageManager.T("文件夹名称");
         input.SetSingleLine(true);
         var dialog = new Android.App.AlertDialog.Builder(this)
-            .SetTitle(LanguageManager.T("新建文件夹"))
+            .SetTitle(LanguageManager.T(returnToList ? "新建合集" : "新建文件夹"))
             .SetView(input)
             .SetPositiveButton(LanguageManager.T("创建"), (s, e) =>
             {
@@ -558,7 +710,8 @@ public class ModInstallTargetActivity : AppCompatActivity
                 {
                     var dir = Path.Combine(parent, name);
                     Directory.CreateDirectory(dir);
-                    if (parent == VersionManager.LiveModsDir) BuildListMode();
+                    if (returnToList) { currentDir = parent; BuildListMode(); }
+                    else if (parent == VersionManager.LiveModsDir) BuildListMode();
                     else { currentDir = parent; BuildFileMode(); }
                 }
                 catch (Exception ex)

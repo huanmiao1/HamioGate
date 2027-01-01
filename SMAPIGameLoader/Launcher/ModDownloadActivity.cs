@@ -470,13 +470,22 @@ public class ModDownloadActivity : AppCompatActivity
             var right = new LinearLayout(this) { Orientation = Orientation.Vertical };
             body.AddView(right, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WrapContent, 1.18f));
+            var ghRightLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+            ghRightLp.BottomMargin = UiKit.Dp(this, 12);
+            right.AddView(BuildGitHubEntryCard(), ghRightLp);
             right.AddView(cardPanel, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         }
         else
         {
             page.AddView(intro);
-            page.AddView(UiKit.Spacer(this, 14));
+            page.AddView(UiKit.Spacer(this, 12));
+
+            var ghLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+            ghLp.BottomMargin = UiKit.Dp(this, 12);
+            page.AddView(BuildGitHubEntryCard(), ghLp);
 
             var cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
@@ -492,6 +501,43 @@ public class ModDownloadActivity : AppCompatActivity
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
             page.AddView(noteGlass, noteWrap);
         }
+    }
+
+    View BuildGitHubEntryCard()
+    {
+        var panel = GlassSurfaces.Card(this, 20f, 14, 12, out var inner);
+        var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        row.SetGravity(GravityFlags.CenterVertical);
+        row.AddView(UiKit.LineIconBadge(this, Resource.Drawable.ic_github, 34f, true),
+            new LinearLayout.LayoutParams(UiKit.Dp(this, 34), UiKit.Dp(this, 34)));
+
+        var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        var colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
+        colLp.LeftMargin = UiKit.Dp(this, 10);
+        colLp.RightMargin = UiKit.Dp(this, 8);
+        row.AddView(col, colLp);
+
+        var title = UiKit.Text(this, LanguageManager.T("GitHub 下载模组"), 14f, UiKit.TextMain, true);
+        title.SetSingleLine(true);
+        title.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
+        col.AddView(title);
+
+        var sub = UiKit.Text(this, LanguageManager.T("SpaceCore 适配版下载 · 浏览 GitHub 模组"),
+            10.5f, UiKit.TextGray);
+        sub.SetSingleLine(true);
+        sub.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
+        sub.SetPadding(0, UiKit.Dp(this, 3), 0, 0);
+        col.AddView(sub);
+
+        row.AddView(UiKit.LineIcon(this, Resource.Drawable.ic_action_chevron, 20f, UiKit.TextMuted),
+            new LinearLayout.LayoutParams(UiKit.Dp(this, 20), UiKit.Dp(this, 20)));
+        inner.AddView(row);
+
+        inner.Clickable = true;
+        inner.Focusable = true;
+        inner.Background = UiKit.Ripple(this, Color.Transparent, 16f, UiKit.AccentGhost);
+        inner.Click += (s, e) => UiKit.PushActivity(this, typeof(GitHubModDownloadActivity));
+        return panel;
     }
 
     void UpdateFloatingLabel(bool animate)

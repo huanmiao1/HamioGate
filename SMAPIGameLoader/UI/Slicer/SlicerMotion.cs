@@ -35,6 +35,7 @@ internal static class SlicerMotion
         public View Shadow;       // 左边缘投影
         public ViewGroup Rows;    // 需要逐行错峰的内容容器
         public bool StaggerDone;
+        public Action OnPopped;   // 页面被返回/清空弹出时的清理回调（用于停止流式请求等）
     }
 
     static readonly List<PageLayer> pageStack = new();
@@ -102,6 +103,7 @@ internal static class SlicerMotion
                     BaseContentView.Alpha = 1f;
                 }
             }
+            foreach (var l in pageStack) { try { l.OnPopped?.Invoke(); } catch { } }
             RemoveHostFromParent(stackHost);
             RemoveHostFromParent(sheetHost);
             RemoveHostFromParent(flyHost);
@@ -116,6 +118,10 @@ internal static class SlicerMotion
             stackHost = new FrameLayout(act) { Clickable = true, Focusable = true, Visibility = ViewStates.Gone };
             sheetHost = new FrameLayout(act) { Visibility = ViewStates.Gone };
             flyHost = new FrameLayout(act) { Clickable = false, Focusable = false, Visibility = ViewStates.Gone };
+            // 页面走 edge-to-edge（decorFitsSystemWindows=false），AdjustResize 不会自动缩窗口；
+            // 给二级页/弹层宿主挂 IME insets 监听，软键盘弹出时把宿主底边顶到键盘上方，输入框不被挡。
+            AttachImeInsets(stackHost);
+            AttachImeInsets(sheetHost);
             var lp = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
             decor.AddView(stackHost, lp);
             decor.AddView(sheetHost, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -127,8 +133,40 @@ internal static class SlicerMotion
             flyHost.BringToFront();
     }
 
+    /// <summary>监听 IME（软键盘）insets，把宿主底部 padding 设为键盘高度，保证输入框不被键盘遮挡。</summary>
+    sealed class ImeInsetsListener : Java.Lang.Object, AndroidX.Core.View.IOnApplyWindowInsetsListener
+    {
+        public AndroidX.Core.View.WindowInsetsCompat OnApplyWindowInsets(View v, AndroidX.Core.View.WindowInsetsCompat insets)
+        {
+            try
+            {
+                if (v != null && insets != null)
+                {
+                    int ime = insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.Ime()).Bottom;
+                    if (ime < 0) ime = 0;
+                    if (v.PaddingBottom != ime)
+                        v.SetPadding(v.PaddingLeft, v.PaddingTop, v.PaddingRight, ime);
+                }
+            }
+            catch (Exception ex) { Console.WriteLine("ime insets err: " + ex); }
+            return insets;
+        }
+    }
+
+    static void AttachImeInsets(View host)
+    {
+        if (host == null) return;
+        try
+        {
+            AndroidX.Core.View.ViewCompat.SetOnApplyWindowInsetsListener(host, new ImeInsetsListener());
+            host.RequestApplyInsets();
+        }
+        catch (Exception ex) { Console.WriteLine("ime attach err: " + ex); }
+    }
+
     static View BuildPageSurface(Activity act, string title, string subtitle, int statusInsetTop,
-        Action<LinearLayout> buildRows, out LinearLayout rowsHost, bool isSheet)
+        Action<LinearLayout> buildRows, out LinearLayout rowsHost, bool isSheet,
+        Func<View> customBody = null, Action<LinearLayout> buildTopActions = null)
     {
         bool landscape = UiKit.IsLandscape(act);
         int screenW = act.Resources.DisplayMetrics.WidthPixels;
@@ -175,6 +213,15 @@ internal static class SlicerMotion
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         bar.AddView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
 
+        if (buildTopActions != null)
+        {
+            var actionHost = new LinearLayout(act) { Orientation = Orientation.Horizontal };
+            actionHost.SetGravity(GravityFlags.CenterVertical);
+            try { buildTopActions(actionHost); } catch (Exception ex) { Console.WriteLine("topActions err: " + ex); }
+            bar.AddView(actionHost, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        }
+
         root.AddView(bar, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, SlicerKit.Dp(act, landscape ? 54 : 60)));
 
@@ -187,6 +234,32 @@ internal static class SlicerMotion
             }
             : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, SlicerKit.Dp(act, 1));
         root.AddView(div, divLp);
+
+        if (customBody != null)
+        {
+            // Custom page body (e.g. chat page with its own message list and fixed composer).
+            rowsHost = new LinearLayout(act) { Orientation = Orientation.Vertical };
+            var bodyWrap = new FrameLayout(act);
+            try
+            {
+                View custom = customBody();
+                if (custom != null)
+                    bodyWrap.AddView(custom, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            }
+            catch (Exception ex) { Console.WriteLine("customBody err: " + ex); }
+
+            bodyWrap.SetPadding(
+                sidePad,
+                SlicerKit.Dp(act, landscape ? 6 : 8),
+                sidePad,
+                // 横屏全屏时系统导航条已隐藏，不再按 navigation_bar_height 资源值抬底，避免底部多出一条空白遮挡带
+                landscape ? SlicerKit.Dp(act, 8)
+                    : Math.Max(UiKit.NavigationBarHeight(act) + SlicerKit.Dp(act, 4), SlicerKit.Dp(act, 10)));
+            root.AddView(bodyWrap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, 0, 1f));
+            return root;
+        }
 
         var scroll = new ScrollView(act)
         {
@@ -334,13 +407,35 @@ internal static class SlicerMotion
     public static void PushPage(Activity act, string title, string subtitle,
         Action<LinearLayout> buildRows)
     {
-        if (act == null || popping) return;
+        PushPageCore(act, title, subtitle, buildRows, null, null, null);
+    }
+
+    /// <summary>
+    /// 推入自定义主体整页（复用切片整页顶栏、返回栈与视差动画，但不外包 ScrollView）。
+    /// 适合聊天、实时流式日志查看等自带滚动列表与固定底部栏的页面。
+    /// </summary>
+    public static void PushCustomPage(Activity act, string title, string subtitle,
+        Func<View> buildContent, Action<LinearLayout> buildTopActions = null, Action onPopped = null)
+    {
+        PushPageCore(act, title, subtitle, null, buildContent, buildTopActions, onPopped);
+    }
+
+    static void PushPageCore(Activity act, string title, string subtitle,
+        Action<LinearLayout> buildRows, Func<View> customBody,
+        Action<LinearLayout> buildTopActions, Action onPopped)
+    {
+        if (act == null || popping)
+        {
+            try { onPopped?.Invoke(); } catch { }
+            return;
+        }
         EnsureHosts(act);
 
         int pageW = stackHost.Width > 0 ? stackHost.Width : act.Resources.DisplayMetrics.WidthPixels;
         int statusInset = UiKit.IsLandscape(act) ? 0 : UiKit.StatusBarHeight(act);
 
-        var surface = BuildPageSurface(act, title, subtitle, statusInset, buildRows, out var rowsHost, false);
+        var surface = BuildPageSurface(act, title, subtitle, statusInset, buildRows, out var rowsHost, false,
+            customBody, buildTopActions);
         var shell = new FrameLayout(act);
         shell.AddView(surface, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -352,10 +447,11 @@ internal static class SlicerMotion
 
         View lower = pageStack.Count > 0 ? pageStack[pageStack.Count - 1].Surface : BaseContentView;
         stackHost.Visibility = ViewStates.Visible;
+        try { stackHost.RequestApplyInsets(); } catch { }
         stackHost.AddView(shell, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
 
-        var layer = new PageLayer { Shell = shell, Surface = surface, Shadow = shadow, Rows = rowsHost };
+        var layer = new PageLayer { Shell = shell, Surface = surface, Shadow = shadow, Rows = rowsHost, OnPopped = onPopped };
         pageStack.Add(layer);
 
         surface.TranslationX = pageW;
@@ -408,6 +504,7 @@ internal static class SlicerMotion
 
         var top = pageStack[pageStack.Count - 1];
         pageStack.RemoveAt(pageStack.Count - 1);
+        try { top.OnPopped?.Invoke(); } catch { }
 
         View lower = pageStack.Count > 0 ? pageStack[pageStack.Count - 1].Surface : BaseContentView;
         if (top.CompactView != null) top.CompactView.Visibility = ViewStates.Gone;
@@ -776,6 +873,7 @@ internal static class SlicerMotion
             }
         }
         catch { }
+        foreach (var l in pageStack) { try { l.OnPopped?.Invoke(); } catch { } }
         pageStack.Clear();
         popping = false;
         cardMorphing = false;

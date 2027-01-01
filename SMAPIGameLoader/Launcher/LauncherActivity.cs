@@ -134,6 +134,7 @@ public class LauncherActivity : AppCompatActivity
         bool landscape = UiKit.IsLandscape(this);
         lastLandscape = landscape;
         UiKit.ApplyFrostPalette();
+        try { SMAPIGameLoader.Ai.AiConfigStore.EnsureInit(); } catch { }
 
         var root = new FrameLayout(this);
         root.Background = new FrostWallpaperDrawable(this, false);
@@ -141,19 +142,22 @@ public class LauncherActivity : AppCompatActivity
 
         pageHost = new FrameLayout(this);
         pageHost.SetBackgroundColor(Color.Transparent);
-        int statusInset = landscape ? 0 : UiKit.StatusBarHeight(this);
         int navBarInset = UiKit.NavigationBarHeight(this);
         if (landscape)
         {
-            // 左侧 76dp 胶囊栏 leftMargin=20 -> 右缘 96dp，内容从 112dp 起，互不遮挡
-            pageHost.SetPadding(UiKit.Dp(this, 112), UiKit.Dp(this, 6),
-                UiKit.Dp(this, 14), Math.Max(navBarInset, UiKit.Dp(this, 8)));
+            // 横屏左侧 76dp 胶囊栏 leftMargin=20 -> 右缘 96dp，内容从 112dp 起，互不遮挡。
+            // 上下 padding 必须为 0：横屏已隐藏系统状态栏/导航条，pageHost 上下 padding 会把子页面的
+            // ScrollView/ListView 限制在屏幕内部的 padding 盒里，在顶部 6dp、底部 navBarInset 处硬切，
+            // 形成“看不见的遮挡”。顶部/底部安全间距由各页面可滚动内容自己的 padding 承担。
+            pageHost.SetPadding(UiKit.Dp(this, 112), 0, UiKit.Dp(this, 14), 0);
         }
         else
         {
-            // 底部 68dp 胶囊栏 bottomMargin=14 -> 顶缘距底 82dp，内容留出 88dp 净空间
-            pageHost.SetPadding(0, statusInset + UiKit.Dp(this, 14),
-                0, navBarInset + UiKit.Dp(this, 88));
+            // 竖屏：pageHost 铺满全屏，不在上下留 padding。
+            // pageHost 的 padding 会连带 clipToPadding 把滚动内容在状态栏下沿 / 胶囊导航上方硬切出一条
+            // “看不见的遮挡”；状态栏与底部胶囊导航的安全间距改由各页面在可滚动内容里自己留，
+            // 内容即可穿过透明状态栏与悬浮导航条下方滚动。
+            pageHost.SetPadding(0, 0, 0, 0);
         }
         root.AddView(pageHost, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -235,6 +239,8 @@ public class LauncherActivity : AppCompatActivity
         }
         return launcherPage;
     }
+
+    public void SwitchToTab(int index) => SwitchPage(index, true);
 
     void SwitchPage(int index, bool animate)
     {
